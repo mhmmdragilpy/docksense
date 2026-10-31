@@ -17,9 +17,9 @@ export default function App() {
   const props = { selectedId: selected?.id ?? null, onOpenContainer: open };
 
   return (
-    <div className="min-h-screen bg-slate-950 font-sans text-slate-100">
+    <div className="min-h-dvh bg-bg-page text-text-primary">
       <TopBar tab={tab} setTab={setTab} />
-      <main className="mx-auto max-w-7xl space-y-5 p-4 md:p-8">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-7xl space-y-4 p-4 focus:outline-none md:space-y-5 md:p-8">
         {tab === 'dashboard' && <Dashboard {...props} />}
         {tab === 'yard' && <Yard {...props} />}
         {tab === 'alerts' && <Alerts />}

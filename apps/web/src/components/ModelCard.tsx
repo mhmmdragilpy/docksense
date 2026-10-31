@@ -1,6 +1,7 @@
 import { Cpu, Database } from 'lucide-react';
 import { useModelInfo } from '../lib/hooks';
-import { Badge, Card, ErrorState, Loading, fmt1 } from './ui';
+import { fmt1 } from '../lib/format';
+import { Badge, Card, ErrorState, Loading } from './ui';
 
 const MODEL_LABEL: Record<string, string> = {
   lightgbm: 'LightGBM',
@@ -9,16 +10,27 @@ const MODEL_LABEL: Record<string, string> = {
   baseline_median: 'Baseline (median global)',
 };
 
-/** Metrik model: seluruh angka berasal dari GET /api/ml/model-info. */
+const th = 'p-2 text-left font-medium text-text-secondary';
+const td = 'p-2';
+
+/**
+ * Metrik model: seluruh angka berasal dari GET /api/ml/model-info.
+ * Catatan metodologi ada di <details> supaya tidak bersaing dengan angka utama.
+ */
 export function ModelCard() {
   const info = useModelInfo();
 
-  if (info.isLoading) return <Card title={<><Cpu className="mr-2 inline h-4 w-4" aria-hidden />Model prediksi</>}><Loading /></Card>;
+  if (info.isLoading)
+    return (
+      <Card title={<span className="flex items-center gap-2"><Cpu className="h-4 w-4" aria-hidden />Model prediksi</span>}>
+        <Loading label="Memuat metrik model…" />
+      </Card>
+    );
   if (info.isError || !info.data)
     return (
-      <Card title="Model prediksi">
+      <Card title={<span className="flex items-center gap-2"><Cpu className="h-4 w-4" aria-hidden />Model prediksi</span>}>
         <ErrorState error={info.error as Error} onRetry={() => void info.refetch()} />
-        <p className="mt-2 text-[11px] text-slate-300">ML engine tidak terjangkau. Prediksi yang sudah tersimpan tetap ditampilkan.</p>
+        <p className="mt-2 text-xs text-text-secondary">Mesin ML tidak terjangkau. Prediksi yang sudah tersimpan tetap ditampilkan.</p>
       </Card>
     );
 
@@ -27,49 +39,60 @@ export function ModelCard() {
   const main = m.metrics.lightgbm;
 
   return (
-    <Card title={<><Cpu className="mr-2 inline h-4 w-4" aria-hidden />Model prediksi — varian <code>{m.variant}</code></>} actions={<Badge tone="blue">dari API</Badge>}>
-      <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-        <div><dt className="text-slate-300">MAE test</dt><dd className="text-lg font-bold text-white">{fmt1(main.mae_h)} jam</dd></div>
-        <div><dt className="text-slate-300">Spearman ρ</dt><dd className="text-lg font-bold text-white">{main.spearman_rho?.toFixed(4) ?? '–'}</dd></div>
-        <div><dt className="text-slate-300">Akurasi ±24 jam</dt><dd className="text-lg font-bold text-white">{fmt1(main.within_24h_pct)}%</dd></div>
-        <div>
-          <dt className="text-slate-300">Interval konformal 90%</dt>
-          <dd className="text-lg font-bold text-white">±{conf90 != null ? fmt1(conf90) : '–'} jam</dd>
-        </div>
+    <Card
+      title={<span className="flex items-center gap-2"><Cpu className="h-4 w-4" aria-hidden />Model prediksi — varian <code className="font-mono text-xs">{m.variant}</code></span>}
+      actions={<Badge tone="accent">dari API</Badge>}
+    >
+      <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
+        <div><dt className="text-text-secondary">MAE test</dt><dd className="tabular mt-0.5 text-xl font-semibold text-text-primary">{fmt1(main.mae_h)} jam</dd></div>
+        <div><dt className="text-text-secondary">Spearman ρ</dt><dd className="tabular mt-0.5 text-xl font-semibold text-text-primary">{main.spearman_rho?.toFixed(4) ?? '–'}</dd></div>
+        <div><dt className="text-text-secondary">Akurasi ±24 jam</dt><dd className="tabular mt-0.5 text-xl font-semibold text-text-primary">{fmt1(main.within_24h_pct)}%</dd></div>
+        <div><dt className="text-text-secondary">Interval konformal 90%</dt><dd className="tabular mt-0.5 text-xl font-semibold text-text-primary">±{conf90 != null ? fmt1(conf90) : '–'} jam</dd></div>
       </dl>
-      <p className="mt-2 text-[11px] text-slate-300">
-        Cakupan empiris interval 90%: <strong className="text-slate-100">{fmt1(m.empirical_coverage_pct?.['90'])}%</strong> (target 90%).
-      </p>
-      <p className="mt-2 text-[11px] text-slate-300">
-        Diuji pada data periode {m.data_window.start} – {m.data_window.end} ({m.data_window.n_cases.toLocaleString('id-ID')} kasus).
-        Empat model kuantil q25/q50/q75/q90 menghasilkan median dan rentang per kontainer.
-      </p>
-      <p className="mt-2 text-[11px] text-slate-300">
-        <Database className="mr-1 inline h-3 w-3" aria-hidden />
-        Klaster K-Prototypes k={m.kproto.best_k}, silhouette {m.kproto.silhouette.toFixed(4)} → label Cepat/Sedang/Lambat.
-      </p>
-      <details className="mt-3">
-        <summary className="cursor-pointer text-[11px] font-semibold text-blue-300">Bandingkan varian</summary>
-        <table className="mt-2 w-full text-left text-[11px]">
-          <thead className="text-slate-300">
-            <tr>
-              <th scope="col" className="p-1">Model</th>
-              <th scope="col" className="p-1">MAE (jam)</th>
-              <th scope="col" className="p-1">ρ</th>
-              <th scope="col" className="p-1">±24 jam</th>
-            </tr>
-          </thead>
-          <tbody>
-            {Object.entries(m.metrics).map(([k, v]) => (
-              <tr key={k} className="border-t border-slate-800">
-                <th scope="row" className="p-1 text-left font-normal text-slate-100">{MODEL_LABEL[k] ?? k}</th>
-                <td className="p-1 text-slate-200">{fmt1(v.mae_h)}</td>
-                <td className="p-1 text-slate-200">{v.spearman_rho?.toFixed(4) ?? '–'}</td>
-                <td className="p-1 text-slate-200">{fmt1(v.within_24h_pct)}%</td>
+
+      <div className="mt-4 space-y-1 text-xs leading-relaxed text-text-secondary">
+        <p>
+          Cakupan empiris interval 90%: <strong className="tabular text-text-primary">{fmt1(m.empirical_coverage_pct?.['90'])}%</strong> (target 90%).
+        </p>
+        <p>
+          Diuji pada data periode <span className="tabular">{m.data_window.start} – {m.data_window.end}</span> ({m.data_window.n_cases.toLocaleString('id-ID')} kasus).
+        </p>
+        <p className="flex items-start gap-1">
+          <Database className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+          Klaster K-Prototypes k={m.kproto.best_k}, silhouette <span className="tabular">{m.kproto.silhouette.toFixed(4)}</span> → label Cepat / Sedang / Lambat.
+        </p>
+      </div>
+
+      <details className="mt-3 rounded-md border border-border-subtle">
+        <summary className="cursor-pointer rounded px-2 py-2 text-xs font-semibold text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Metodologi & bandingkan varian
+        </summary>
+        <div className="border-t border-border-subtle p-2">
+          <p className="mb-2 text-xs leading-relaxed text-text-secondary">
+            Empat model kuantil q25/q50/q75/q90 menghasilkan median dan rentang per kontainer; interval konformal memberi batas 90%.
+          </p>
+          <table className="w-full text-left text-xs">
+            <caption className="sr-only">Perbandingan metrik varian model</caption>
+            <thead>
+              <tr>
+                <th scope="col" className={th}>Model</th>
+                <th scope="col" className={`${th} text-right`}>MAE (jam)</th>
+                <th scope="col" className={`${th} text-right`}>ρ</th>
+                <th scope="col" className={`${th} text-right`}>±24 jam</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {Object.entries(m.metrics).map(([k, v]) => (
+                <tr key={k} className="border-t border-border-subtle">
+                  <th scope="row" className={`${td} text-left font-normal text-text-primary`}>{MODEL_LABEL[k] ?? k}</th>
+                  <td className={`tabular ${td} text-right text-text-primary`}>{fmt1(v.mae_h)}</td>
+                  <td className={`tabular ${td} text-right text-text-secondary`}>{v.spearman_rho?.toFixed(4) ?? '–'}</td>
+                  <td className={`tabular ${td} text-right text-text-secondary`}>{fmt1(v.within_24h_pct)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
     </Card>
   );

@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { MoveRight, X } from 'lucide-react';
 import { api, type ContainerRow } from '../lib/api';
+import { fmt1 } from '../lib/format';
 import { useBlocks } from '../lib/hooks';
 import { BlockMap } from '../components/BlockMap';
 import { YardCanvas, YardLegend } from '../components/YardCanvas';
 import { RecommendationTable } from '../components/RecommendationTable';
-import { Badge, Button, Card, EmptyState, ErrorState, Loading, fmt1 } from '../components/ui';
+import { Badge, Button, Card, CLUSTER_BADGE, EmptyState, ErrorState, Loading } from '../components/ui';
 
 function DetailPanel({ c, rows, onClose }: { c: ContainerRow; rows: ContainerRow[]; onClose: () => void }) {
   const load = new Map<string, number>();
@@ -17,34 +18,33 @@ function DetailPanel({ c, rows, onClose }: { c: ContainerRow; rows: ContainerRow
     .slice(0, 3);
 
   return (
-    <div className="rounded-xl border border-slate-700 bg-slate-900 p-4" role="region" aria-label={`Detail kontainer ${c.containerNumber}`}>
+    <div className="space-y-3 rounded-lg border border-border-default bg-bg-raised p-4" role="region" aria-label={`Detail kontainer ${c.containerNumber}`}>
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="font-mono text-sm font-bold text-white">{c.containerNumber}</p>
-          <p className="text-[11px] text-slate-300">{c.size} ft · {fmt1(c.weightTon)} ton · {c.status}</p>
+          <p className="font-mono text-sm font-semibold text-text-primary">{c.containerNumber}</p>
+          <p className="text-xs text-text-secondary">{c.size} ft · {fmt1(c.weightTon)} ton · {c.status}</p>
         </div>
-        <Button aria-label="Tutup detail kontainer" onClick={onClose} className="!px-2">
-          <X className="h-3.5 w-3.5" aria-hidden />
-          <span className="sr-only">Tutup detail</span>
+        <Button aria-label="Tutup detail kontainer" onClick={onClose} className="px-2">
+          <X className="h-4 w-4" aria-hidden />
         </Button>
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        <Badge tone={c.predictedCluster === 'FAST' ? 'green' : c.predictedCluster === 'SLOW' ? 'purple' : 'blue'}>{c.predictedCluster ?? '–'}</Badge>
-        {c.origin === 'SIMULASI' && <Badge tone="amber">SIMULASI</Badge>}
-        <Badge>{c.riskLevel ?? '–'}</Badge>
+      <div className="flex flex-wrap gap-1.5">
+        {c.predictedCluster && <Badge tone={CLUSTER_BADGE[c.predictedCluster].tone}>{CLUSTER_BADGE[c.predictedCluster].label}</Badge>}
+        {c.origin === 'SIMULASI' && <Badge tone="warn">SIMULASI</Badge>}
+        <Badge>{c.riskLevel ? `Risiko ${c.riskLevel.toLowerCase()}` : 'Risiko –'}</Badge>
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
-        <div><dt className="text-slate-300">q25</dt><dd className="text-slate-100">{fmt1(c.predictedP25Hours)} jam</dd></div>
-        <div><dt className="text-slate-300">q50 (median)</dt><dd className="font-semibold text-white">{fmt1(c.predictedDwellHours)} jam</dd></div>
-        <div><dt className="text-slate-300">q75</dt><dd className="text-slate-100">{fmt1(c.predictedP75Hours)} jam</dd></div>
-        <div><dt className="text-slate-300">q90</dt><dd className="text-slate-100">{fmt1(c.predictedP90Hours)} jam</dd></div>
-        <div className="col-span-2"><dt className="text-slate-300">Interval konformal</dt><dd className="text-slate-100">{fmt1(c.ciLowHours)} – {fmt1(c.ciHighHours)} jam</dd></div>
-        <div className="col-span-2"><dt className="text-slate-300">Slot</dt><dd className="text-slate-100">Blok {c.assignedBlockId ?? '—'} · bay {c.bay ?? '–'} · row {c.row ?? '–'} · tier {c.tier ?? '–'}</dd></div>
+      <dl className="grid grid-cols-2 gap-2 text-xs">
+        <div><dt className="text-text-secondary">q25</dt><dd className="tabular text-text-primary">{fmt1(c.predictedP25Hours)} jam</dd></div>
+        <div><dt className="text-text-secondary">q50 (median)</dt><dd className="tabular font-semibold text-text-primary">{fmt1(c.predictedDwellHours)} jam</dd></div>
+        <div><dt className="text-text-secondary">q75</dt><dd className="tabular text-text-primary">{fmt1(c.predictedP75Hours)} jam</dd></div>
+        <div><dt className="text-text-secondary">q90</dt><dd className="tabular text-text-primary">{fmt1(c.predictedP90Hours)} jam</dd></div>
+        <div className="col-span-2"><dt className="text-text-secondary">Interval konformal 90%</dt><dd className="tabular text-text-primary">{fmt1(c.ciLowHours)} – {fmt1(c.ciHighHours)} jam</dd></div>
+        <div className="col-span-2"><dt className="text-text-secondary">Slot</dt><dd className="text-text-primary">Blok {c.assignedBlockId ?? '—'} · bay {c.bay ?? '–'} · row {c.row ?? '–'} · tier {c.tier ?? '–'}</dd></div>
       </dl>
       {alternatives.length > 0 && (
-        <div className="mt-3">
-          <p className="text-[11px] font-semibold text-slate-200">Blok alternatif (paling longgar)</p>
-          <ul className="mt-1 space-y-1 text-[11px] text-slate-300">
+        <div>
+          <p className="text-xs font-medium text-text-primary">Blok alternatif (paling longgar)</p>
+          <ul className="mt-1 space-y-1 text-xs text-text-secondary">
             {alternatives.map(([b, teu]) => (
               <li key={b} className="flex items-center gap-1">
                 <MoveRight className="h-3 w-3" aria-hidden /> Blok {b} · terpakai {teu} TEU
@@ -81,10 +81,10 @@ export function Yard({ selectedId, onOpenContainer }: { selectedId?: string | nu
   const selected = rows.find((rr) => rr.id === selectedId) ?? null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4 md:space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-white">Peta yard</h1>
-        <p className="text-xs text-slate-300">Pilih blok untuk melihat tata letak, lalu klik tumpukan untuk detail kontainer.</p>
+        <h1 className="text-xl font-semibold text-text-primary">Peta yard</h1>
+        <p className="text-sm text-text-secondary">Pilih blok, lalu klik tumpukan untuk melihat detail kontainer.</p>
       </div>
 
       <Card title="Status blok & tren okupansi">
@@ -97,12 +97,31 @@ export function Yard({ selectedId, onOpenContainer }: { selectedId?: string | nu
         )}
       </Card>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <Card
-          className="lg:col-span-2"
-          title={`Tata letak blok ${blockId || '–'}`}
-          actions={<YardLegend />}
-        >
+      {/* Semua aksi sekunder + detail kontainer di sini: satu toolbar per layar. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex items-center gap-2 text-xs text-text-secondary">
+          Blok
+          <select
+            value={blockId}
+            onChange={(e) => setBlockId(e.target.value)}
+            className="min-h-9 rounded-md border border-border-default bg-bg-raised px-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {(blocks.data ?? []).map((b) => (
+              <option key={b.blockId} value={b.blockId}>Blok {b.blockId}</option>
+            ))}
+          </select>
+        </label>
+        <YardLegend />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-3">
+        <Card className="lg:col-span-2" title={`Tata letak blok ${blockId || '–'}`}>
+          {/* Di layar sempit detail muncul tepat setelah peta, sebelum tabel panjang. */}
+          {selected && (
+            <div className="mb-4 lg:hidden">
+              <DetailPanel c={selected} rows={all.data?.data ?? rows} onClose={() => onOpenContainer(selected)} />
+            </div>
+          )}
           {!block ? (
             <Loading label="Menunggu blok…" />
           ) : containers.isError ? (
@@ -111,8 +130,8 @@ export function Yard({ selectedId, onOpenContainer }: { selectedId?: string | nu
             <Loading label="Memuat kontainer blok…" />
           ) : (
             <>
-              <p className="mb-2 text-[11px] text-slate-300">
-                Kapasitas fisik {block.maxBays} bay × {block.maxRows} row × {block.maxTiers} tier · {block.currentTeu}/{block.capacityTeu} TEU
+              <p className="mb-2 text-xs text-text-secondary">
+                Kapasitas {block.maxBays} bay × {block.maxRows} row × {block.maxTiers} tier · <span className="tabular">{block.currentTeu}/{block.capacityTeu}</span> TEU
               </p>
               <YardCanvas
                 key={block.blockId}
@@ -128,12 +147,12 @@ export function Yard({ selectedId, onOpenContainer }: { selectedId?: string | nu
           )}
         </Card>
 
-        <div className="space-y-4">
+        <div className="hidden lg:block">
           {selected ? (
             <DetailPanel c={selected} rows={all.data?.data ?? rows} onClose={() => onOpenContainer(selected)} />
           ) : (
             <Card title="Detail kontainer">
-              <EmptyState>Klik tumpukan di peta untuk melihat prediksi dan slot.</EmptyState>
+              <EmptyState title="Belum ada kontainer dipilih">Klik tumpukan di peta untuk melihat prediksi dan slot.</EmptyState>
             </Card>
           )}
         </div>

@@ -1,25 +1,122 @@
 @import "tailwindcss";
 
-/* Design system DockSense (ui-ux-pro-max: Minimalism & Swiss, ops dashboard dark).
-   ponytail: token manual di sini; pindah ke design-system/docksense/MASTER.md kalau token mulai dipakai lintas app. */
+/*
+ * Design system DockSense — Minimalism & Swiss (ops dashboard, gelap).
+ * Keputusan awal dari ui-ux-pro-max; token & kontras diverifikasi dengan better-colors.
+ * Dua tier: primitif bernama hue-step, semantik bernama peran. Komponen hanya memakai tier semantik.
+ * ponytail: token di sini; pindah ke design-system/docksense/MASTER.md kalau dipakai lintas app.
+ */
 @theme {
-  --color-primary: #0f172a;
-  --color-on-primary: #ffffff;
-  --color-secondary: #1e293b;
-  --color-accent: #16a34a;
-  --color-background: #020617;
-  --color-foreground: #f8fafc;
-  --color-card: #0e1223;
-  --color-muted: #0e1223;
-  --color-muted-foreground: #94a3b8;
-  --color-border: #334155;
-  --color-ring: #60a5fa;
-  --color-destructive: #dc2626;
+  /* ---------- Tier 1: primitif ---------- */
+  /* netral (biru-keabu, hue 255) */
+  --color-neutral-0: oklch(0.97 0.005 255);
+  --color-neutral-300: oklch(0.86 0.02 255);
+  --color-neutral-400: oklch(0.76 0.03 255);
+  --color-neutral-500: oklch(0.60 0.03 255);
+  --color-neutral-600: oklch(0.44 0.03 255);
+  --color-neutral-650: oklch(0.38 0.03 255);
+  --color-neutral-700: oklch(0.30 0.03 255);
+  --color-neutral-750: oklch(0.255 0.025 255);
+  --color-neutral-800: oklch(0.235 0.025 255);
+  --color-neutral-900: oklch(0.20 0.02 255);
+  --color-neutral-950: oklch(0.145 0.015 255);
+  /* aksen (biru) */
+  --color-blue-300: oklch(0.82 0.10 255);
+  --color-blue-400: oklch(0.72 0.16 250);
+  --color-blue-500: oklch(0.60 0.20 255);
+  --color-blue-600: oklch(0.545 0.195 255);
+  --color-blue-700: oklch(0.44 0.16 255);
+  --color-blue-950: oklch(0.26 0.09 255);
+  /* status */
+  --color-red-300: oklch(0.80 0.12 25);
+  --color-red-400: oklch(0.70 0.19 25);
+  --color-red-500: oklch(0.62 0.22 25);
+  --color-red-900: oklch(0.30 0.10 25);
+  --color-red-950: oklch(0.22 0.07 25);
+  --color-amber-50: oklch(0.95 0.04 85);
+  --color-amber-300: oklch(0.88 0.12 85);
+  --color-amber-400: oklch(0.80 0.16 85);
+  --color-amber-900: oklch(0.32 0.08 85);
+  --color-amber-950: oklch(0.23 0.05 85);
+  --color-green-300: oklch(0.86 0.10 150);
+  --color-green-400: oklch(0.78 0.15 150);
+  --color-green-600: oklch(0.58 0.15 150);
+  --color-green-950: oklch(0.24 0.06 150);
+  --color-violet-300: oklch(0.85 0.09 300);
+  --color-violet-950: oklch(0.26 0.07 300);
+
+  /* ---------- Tier 2: semantik ---------- */
+  /* permukaan */
+  --color-bg-page: var(--color-neutral-900);
+  --color-bg-surface: var(--color-neutral-750);
+  --color-bg-raised: var(--color-neutral-800);
+  --color-bg-sunken: var(--color-neutral-700);
+  --color-bg-overlay: oklch(0.145 0.015 255 / 0.72);
+  /* teks (kontras terukur di atas bg-surface: primary 14.5:1, secondary 7.4:1) */
+  --color-text-primary: var(--color-neutral-0);
+  --color-text-secondary: var(--color-neutral-400);
+  --color-text-on-accent: oklch(1 0 0);
+  /* garis */
+  --color-border-subtle: var(--color-neutral-700);
+  --color-border-default: var(--color-neutral-650);
+  --color-border-strong: var(--color-neutral-500);
+  --color-ring: var(--color-blue-400);
+  /* aksen — tepat satu aksi utama per layar */
+  --color-accent-subtle: var(--color-blue-950);
+  --color-accent-border: var(--color-blue-700);
+  --color-accent-solid: var(--color-blue-600);
+  --color-accent-solid-hover: var(--color-blue-500);
+  --color-accent-text: var(--color-blue-300);
+  /* status: kritis */
+  --color-danger-subtle: var(--color-red-950);
+  --color-danger-border: var(--color-red-900);
+  --color-danger-solid: var(--color-red-500);
+  --color-danger-text: var(--color-red-300);
+  /* status: waspada */
+  --color-warn-subtle: var(--color-amber-950);
+  --color-warn-border: var(--color-amber-900);
+  --color-warn-text: var(--color-amber-300);
+  /* status: aman */
+  --color-safe-subtle: var(--color-green-950);
+  --color-safe-border: var(--color-green-600);
+  --color-safe-text: var(--color-green-300);
+
+  /* tipografi: satu keluarga UI + mono untuk angka/ID yang tidak boleh goyang */
   --font-sans: "Fira Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "Fira Code", ui-monospace, monospace;
+  --font-mono: "Fira Code", ui-monospace, "SFMono-Regular", monospace;
+
+  /* gerak */
+  --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+
+  /* tinggi chrome sticky — dipakai scroll-padding (2.4.11) */
+  --spacing-chrome: 3.5rem;
 }
 
-body {
-  margin: 0;
-  @apply bg-background font-sans text-foreground antialiased;
+@layer base {
+  html {
+    /* kontrol yang difokus tidak boleh mendarat di bawah TopBar yang sticky */
+    scroll-padding-block-start: var(--spacing-chrome);
+  }
+  body {
+    @apply bg-bg-page font-sans text-text-primary antialiased;
+    margin: 0;
+  }
+  /* angka yang berubah (KPI, tabel) memakai lebar digit tetap */
+  .tabular,
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  /* transisi hanya untuk properti yang berubah; gerak opt-in */
+  @media (prefers-reduced-motion: no-preference) {
+    a,
+    button,
+    summary {
+      transition-property: background-color, border-color, color, opacity, scale;
+      transition-duration: 150ms;
+      transition-timing-function: var(--ease-out-soft);
+    }
+    button:not(:disabled):active {
+      scale: 0.96;
+    }
+  }
 }

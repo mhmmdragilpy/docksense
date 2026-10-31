@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Cluster, ContainerRow } from '../lib/types';
 
+/* Token @theme (index.css) — bukan hex lokal, supaya satu sumber warna. */
 export const CLUSTER_STYLE: Record<Cluster, { fill: string; stroke: string; label: string }> = {
-  FAST: { fill: '#10b981', stroke: '#34d399', label: 'Cepat' },
-  MEDIUM: { fill: '#3b82f6', stroke: '#60a5fa', label: 'Sedang' },
-  SLOW: { fill: '#a855f7', stroke: '#c084fc', label: 'Lambat' },
+  FAST: { fill: 'var(--color-green-400)', stroke: 'var(--color-green-300)', label: 'Cepat' },
+  MEDIUM: { fill: 'var(--color-blue-500)', stroke: 'var(--color-blue-300)', label: 'Sedang' },
+  SLOW: { fill: 'var(--color-violet-300)', stroke: 'var(--color-violet-300)', label: 'Lambat' },
 };
 
 const PX = 26;
@@ -53,11 +54,11 @@ export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, se
     return m;
   }, [containers, rowsN]);
 
-  useEffect(() => setCursor([0, 0]), [blockId]);
+  // key={blockId} di pemanggil me-remount komponen: kursor kembali ke (0,0) tanpa efek.
 
   if (containers.length === 0) {
     return (
-      <p className="flex h-32 items-center justify-center rounded-xl border border-dashed border-slate-700 text-xs text-slate-400">
+      <p className="flex h-32 items-center justify-center rounded-lg border border-dashed border-border-default text-xs text-text-secondary">
         Belum ada kontainer berposisi di blok {blockId}. Unggah manifest untuk mengisi.
       </p>
     );
@@ -97,9 +98,9 @@ export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, se
         aria-label={`Tata letak yard blok ${blockId}: ${bays} bay x ${rowsN} row`}
         tabIndex={0}
         onKeyDown={onKey}
-        className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+        className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <text x={PX} y={12} className="fill-slate-400" fontSize={9}>bay (lebar) → · row (tinggi) ↓ · pakai panah lalu Enter</text>
+        <text x={PX} y={12} className="fill-text-secondary" fontSize={9}>bay (lebar) → · row (tinggi) ↓ · pakai panah lalu Enter</text>
         {Array.from({ length: rowsN }, (_, r) =>
           Array.from({ length: bays }, (_, b) => {
             const list = stacks.get(`${b + 1}:${r + 1}`) ?? [];
@@ -113,8 +114,8 @@ export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, se
               <g key={`${b}-${r}`}>
                 <rect
                   x={x} y={y} width={CELL} height={CELL} rx={3}
-                  fill={list.length ? '#1e293b' : '#0b1220'}
-                  stroke={sel ? '#f8fafc' : cur ? '#60a5fa' : list.length ? '#334155' : '#1e293b'}
+                  fill={list.length ? 'var(--color-bg-raised)' : 'var(--color-bg-page)'}
+                  stroke={sel ? 'var(--color-text-primary)' : cur ? 'var(--color-blue-400)' : list.length ? 'var(--color-border-subtle)' : 'var(--color-bg-page)'}
                   strokeWidth={sel || cur ? 1.6 : 0.8}
                 />
                 {list.slice(0, maxTiers).map((c, t) => {
@@ -128,7 +129,7 @@ export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, se
                       height={h - 1}
                       rx={1.5}
                       fill={st.fill}
-                      fillOpacity={0.55 + t * 0.12}
+                      fillOpacity={0.7}
                       stroke={st.stroke}
                       strokeWidth={0.5}
                     >
@@ -147,7 +148,7 @@ export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, se
                     onClick={() => top && onSelect(top)}
                   />
                 )}{list.length > 0 && list.length > maxTiers && (
-                  <text x={x + CELL - 2} y={y + 8} textAnchor="end" fontSize={8} className="fill-amber-300">{list.length}/{maxTiers}</text>
+                  <text x={x + CELL - 2} y={y + 8} textAnchor="end" fontSize={8} className="fill-warn-text">{list.length}/{maxTiers}</text>
                 )}
               </g>
             );
@@ -160,14 +161,14 @@ export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, se
 
 export function YardLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-300">
+    <div className="flex flex-wrap items-center gap-3 text-xs text-text-secondary">
       {(['FAST', 'MEDIUM', 'SLOW'] as Cluster[]).map((k) => (
         <span key={k} className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3 rounded-sm" style={{ backgroundColor: CLUSTER_STYLE[k].fill, opacity: 0.85 }} aria-hidden />
           {CLUSTER_STYLE[k].label}
         </span>
       ))}
-      <span className="text-slate-400">· tinggi tumpukan = tier (maks dari data blok)</span>
+      <span className="text-text-secondary">· tinggi tumpukan = tier (maks dari data blok)</span>
     </div>
   );
 }
