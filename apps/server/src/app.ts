@@ -16,6 +16,15 @@ export const app = Fastify({
 });
 
 await app.register(cors, { origin: true });
+
+// Zod gagal validasi = input klien salah (400), bukan 500. Wajib diperiksa sebelum error plugin lain.
+app.setErrorHandler((error, _request, reply) => {
+  if (error instanceof z.ZodError) {
+    return reply.status(400).send({ success: false, error: 'invalid_request', issues: error.issues });
+  }
+  return reply.send(error);
+});
+
 await app.register(mlRoutes);
 
 app.get('/health', async () => ({
