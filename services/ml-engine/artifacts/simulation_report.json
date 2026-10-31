@@ -1,0 +1,92 @@
+{
+  "n_simulated": 3000,
+  "tiers": 4,
+  "static": {
+    "strategy": "static_manifest",
+    "containers": 3000,
+    "rehandling_moves": 1894,
+    "rehandling_per_container": 0.631,
+    "stacks_used": 1250
+  },
+  "docksense": {
+    "strategy": "docksense_predictive",
+    "containers": 3000,
+    "rehandling_moves": 507,
+    "rehandling_per_container": 0.169,
+    "unassigned": 0,
+    "occupancy": [
+      {
+        "block_id": "I",
+        "capacity_teu": 1920,
+        "used_teu": 1065,
+        "occupancy_ratio": 0.5547,
+        "status": "NORMAL"
+      },
+      {
+        "block_id": "J",
+        "capacity_teu": 1920,
+        "used_teu": 888,
+        "occupancy_ratio": 0.4625,
+        "status": "NORMAL"
+      },
+      {
+        "block_id": "K",
+        "capacity_teu": 1728,
+        "used_teu": 296,
+        "occupancy_ratio": 0.1713,
+        "status": "NORMAL"
+      },
+      {
+        "block_id": "L",
+        "capacity_teu": 1728,
+        "used_teu": 734,
+        "occupancy_ratio": 0.4248,
+        "status": "NORMAL"
+      },
+      {
+        "block_id": "M",
+        "capacity_teu": 1536,
+        "used_teu": 699,
+        "occupancy_ratio": 0.4551,
+        "status": "NORMAL"
+      },
+      {
+        "block_id": "O",
+        "capacity_teu": 1280,
+        "used_teu": 625,
+        "occupancy_ratio": 0.4883,
+        "status": "NORMAL"
+      },
+      {
+        "block_id": "P",
+        "capacity_teu": 1120,
+        "used_teu": 132,
+        "occupancy_ratio": 0.1179,
+        "status": "NORMAL"
+      },
+      {
+        "block_id": "N",
+        "capacity_teu": 960,
+        "used_teu": 57,
+        "occupancy_ratio": 0.0594,
+        "status": "NORMAL"
+      },
+      {
+        "block_id": "Z",
+        "capacity_teu": 640,
+        "used_teu": 7,
+        "occupancy_ratio": 0.0109,
+        "status": "NORMAL"
+      },
+      {
+        "block_id": "YY",
+        "capacity_teu": 512,
+        "used_teu": 16,
+        "occupancy_ratio": 0.0312,
+        "status": "NORMAL"
+      }
+    ]
+  },
+  "reduction_pct": 73.23,
+  "method_note": "Proxy: jumlah pasangan tertindih per tumpukan (bay,row)."
+}

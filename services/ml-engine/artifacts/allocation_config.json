@@ -1,0 +1,112 @@
+{
+  "blocks": [
+    {
+      "block_id": "I",
+      "max_bays": 40,
+      "max_rows": 12,
+      "max_tiers": 4,
+      "gate_priority": 1,
+      "allows_hazard": false,
+      "allows_reefer": false,
+      "max_stack_weight_ton": 120.0
+    },
+    {
+      "block_id": "J",
+      "max_bays": 40,
+      "max_rows": 12,
+      "max_tiers": 4,
+      "gate_priority": 2,
+      "allows_hazard": false,
+      "allows_reefer": false,
+      "max_stack_weight_ton": 120.0
+    },
+    {
+      "block_id": "K",
+      "max_bays": 36,
+      "max_rows": 12,
+      "max_tiers": 4,
+      "gate_priority": 3,
+      "allows_hazard": false,
+      "allows_reefer": false,
+      "max_stack_weight_ton": 120.0
+    },
+    {
+      "block_id": "L",
+      "max_bays": 36,
+      "max_rows": 12,
+      "max_tiers": 4,
+      "gate_priority": 4,
+      "allows_hazard": false,
+      "allows_reefer": true,
+      "max_stack_weight_ton": 120.0
+    },
+    {
+      "block_id": "M",
+      "max_bays": 32,
+      "max_rows": 12,
+      "max_tiers": 4,
+      "gate_priority": 5,
+      "allows_hazard": false,
+      "allows_reefer": true,
+      "max_stack_weight_ton": 120.0
+    },
+    {
+      "block_id": "O",
+      "max_bays": 32,
+      "max_rows": 10,
+      "max_tiers": 4,
+      "gate_priority": 6,
+      "allows_hazard": false,
+      "allows_reefer": false,
+      "max_stack_weight_ton": 120.0
+    },
+    {
+      "block_id": "P",
+      "max_bays": 28,
+      "max_rows": 10,
+      "max_tiers": 4,
+      "gate_priority": 7,
+      "allows_hazard": false,
+      "allows_reefer": false,
+      "max_stack_weight_ton": 120.0
+    },
+    {
+      "block_id": "N",
+      "max_bays": 24,
+      "max_rows": 10,
+      "max_tiers": 4,
+      "gate_priority": 8,
+      "allows_hazard": false,
+      "allows_reefer": false,
+      "max_stack_weight_ton": 120.0
+    },
+    {
+      "block_id": "Z",
+      "max_bays": 20,
+      "max_rows": 8,
+      "max_tiers": 4,
+      "gate_priority": 9,
+      "allows_hazard": true,
+      "allows_reefer": true,
+      "max_stack_weight_ton": 120.0
+    },
+    {
+      "block_id": "YY",
+      "max_bays": 16,
+      "max_rows": 8,
+      "max_tiers": 4,
+      "gate_priority": 10,
+      "allows_hazard": true,
+      "allows_reefer": true,
+      "max_stack_weight_ton": 120.0
+    }
+  ],
+  "max_stack_weight_ton": 120.0,
+  "rules": [
+    "zonasi hazard/reefer",
+    "blok per gate_priority",
+    "tier",
+    "LIFO",
+    "batas berat"
+  ]
+}

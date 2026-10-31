@@ -1,0 +1,105 @@
+{
+  "source": "database-sample.com / port-container-dwell-time-log (V1, CC0 1.0, 2026)",
+  "usage": "ARSITEKTUR SAJA \u2014 sintetis, 527 baris, bukan benchmark akurasi model",
+  "files": {
+    "containers.csv": {
+      "rows": 499,
+      "sha256": "daf8396ac90d824016f2f25eaf6a0ef31c7589bde635a3cd8914ba2558b14535"
+    },
+    "vessel_calls.csv": {
+      "rows": 10,
+      "sha256": "fb7a6ef80ec37cc15a9ab3fcdad84597ae1face9c784f7366ee19f4eade92a3b"
+    },
+    "yard_blocks.csv": {
+      "rows": 10,
+      "sha256": "412d26d349569440a45e2057fb26e6865fe35d1ac6bd406821d7943fcc6534fc"
+    },
+    "hauliers.csv": {
+      "rows": 8,
+      "sha256": "f26478ae05cfd06222d3ef645e366a4ecf18ff86c4cd60835d39aa8061dc893e"
+    }
+  },
+  "containers_rows": 499,
+  "required_columns": [
+    "id",
+    "vessel_call_id",
+    "container_no",
+    "size_class",
+    "cargo_class",
+    "gross_weight_t",
+    "yard_block_id",
+    "discharged_at",
+    "customs_status",
+    "customs_cleared_at",
+    "status",
+    "gate_out_at",
+    "haulier_id"
+  ],
+  "missing_columns": [],
+  "duplicate_container_no": 0,
+  "joins": {
+    "vessel_call_id": {
+      "table": "vessel_calls",
+      "rows_right": 10,
+      "null_fk": 0,
+      "unmatched_fk": 0,
+      "columns_added": 4
+    },
+    "yard_block_id": {
+      "table": "yard_blocks",
+      "rows_right": 10,
+      "null_fk": 0,
+      "unmatched_fk": 0,
+      "columns_added": 3
+    },
+    "haulier_id": {
+      "table": "hauliers",
+      "rows_right": 8,
+      "null_fk": 50,
+      "unmatched_fk": 0,
+      "columns_added": 2
+    }
+  },
+  "all_fk_match": true,
+  "status_distribution": {
+    "gated out": 449,
+    "in yard": 50
+  },
+  "censored_rows": 50,
+  "censored_pct": 10.02,
+  "censoring_consistent": true,
+  "observed_dwell_stats_h": {
+    "count": 449.0,
+    "mean": 171.28,
+    "std": 72.43,
+    "min": 17.82,
+    "50%": 169.61,
+    "90%": 273.54,
+    "max": 331.47
+  },
+  "negative_observed_dwell": 0,
+  "customs_cleared_before_discharged": 0,
+  "customs_missing": 0,
+  "customs_status_distribution": {
+    "cleared on arrival": 356,
+    "scanned": 106,
+    "held for inspection": 37
+  },
+  "haulier_missing": 50,
+  "blocks_used": 10,
+  "vessel_calls_used": 10,
+  "cargo_class_distribution": {
+    "consumer goods": 195,
+    "machinery parts": 112,
+    "bagged bulk": 67,
+    "paper and pulp": 63,
+    "packaged chemicals": 62
+  },
+  "size_class_distribution": {
+    "40 ft": 204,
+    "20 ft": 156,
+    "40 ft high cube": 139
+  },
+  "joined_rows": 499,
+  "joined_columns": 27
+}

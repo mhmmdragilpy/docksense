@@ -1,0 +1,29 @@
+[
+  {
+    "batch": "1",
+    "n": 5000,
+    "http": 201,
+    "wall_s": 5.0,
+    "per_1000_s": 1.0,
+    "inserted": 5000,
+    "unassigned": 92,
+    "ml_ms": 674.62,
+    "slotted": 4908
+  },
+  {
+    "batch": "2",
+    "n": 5000,
+    "http": 201,
+    "wall_s": 2.4,
+    "per_1000_s": 0.5,
+    "inserted": 5000,
+    "unassigned": 5000,
+    "ml_ms": 428.43,
+    "slotted": 0
+  },
+  {
+    "containers": 13850,
+    "prediction_log": 13850,
+    "db_mb": 5.7
+  }
+]

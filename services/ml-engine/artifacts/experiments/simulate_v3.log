@@ -1,0 +1,27 @@
+head            1000 static=    672 LGB=     15 ( 97.8%) ENS=      7 ( 99.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+head            2000 static=  1,334 LGB=    142 ( 89.4%) ENS=    180 ( 86.5%) wait LGB/ENS=3.8/5.8 unassigned LGB/ENS=0/0
+head            3000 static=  2,002 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+head            5000 static=  3,357 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+head            8000 static=  5,362 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+tail            1000 static=    725 LGB=     13 ( 98.2%) ENS=      7 ( 99.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+tail            2000 static=  1,450 LGB=    276 ( 81.0%) ENS=    326 ( 77.5%) wait LGB/ENS=3.6/1.1 unassigned LGB/ENS=0/0
+tail            3000 static=  2,159 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+tail            5000 static=  3,600 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+tail            8000 static=  5,781 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed42     1000 static=    752 LGB=     24 ( 96.8%) ENS=     40 ( 94.7%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed42     2000 static=  1,501 LGB=    311 ( 79.3%) ENS=    177 ( 88.2%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed42     3000 static=  2,250 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed42     5000 static=  3,751 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed42     8000 static=  6,001 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed7      1000 static=    752 LGB=     54 ( 92.8%) ENS=     62 ( 91.8%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed7      2000 static=  1,501 LGB=    209 ( 86.1%) ENS=    204 ( 86.4%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed7      3000 static=  2,250 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed7      5000 static=  3,751 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed7      8000 static=  6,001 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed2026   1000 static=    752 LGB=     21 ( 97.2%) ENS=     17 ( 97.7%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed2026   2000 static=  1,501 LGB=    206 ( 86.3%) ENS=    237 ( 84.2%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed2026   3000 static=  2,250 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed2026   5000 static=  3,751 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+acak_seed2026   8000 static=  6,001 LGB=      0 (100.0%) ENS=      0 (100.0%) wait LGB/ENS=0/0 unassigned LGB/ENS=0/0
+
+Saved -> artifacts\experiments\simulate_v3.json (548.8 s)

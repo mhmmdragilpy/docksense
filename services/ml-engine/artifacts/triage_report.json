@@ -1,0 +1,38 @@
+{
+  "variant": "pre_arrival_strict",
+  "thresholds": {
+    "fast_q50_h": 38.0,
+    "slow_q50_h": 74.0,
+    "slow_q90_h": 114.5,
+    "slow_median_min_h": 61.1,
+    "basis": "kuantil prediksi pada test set periode stabil 2021-08..09",
+    "n_test": 10448
+  },
+  "distribution_pct": {
+    "FAST": 39.97,
+    "MEDIUM": 32.02,
+    "SLOW": 28.01
+  },
+  "label_quality": {
+    "FAST": {
+      "n": 4176,
+      "true_median_h": 23.7,
+      "true_p90_h": 66.93,
+      "pred_q50_median_h": 27.12
+    },
+    "MEDIUM": {
+      "n": 3345,
+      "true_median_h": 48.9,
+      "true_p90_h": 112.38,
+      "pred_q50_median_h": 48.9
+    },
+    "SLOW": {
+      "n": 2927,
+      "true_median_h": 83.78,
+      "true_p90_h": 157.4,
+      "pred_q50_median_h": 75.6
+    }
+  },
+  "spearman_label_vs_actual": 0.5603,
+  "note": "K-Prototypes dipakai untuk profil zonasi (redundansi dwell/ukuran), label triage ditentukan quantile model karena informasi dwell tidak tersedia pada fitur clustering."
+}

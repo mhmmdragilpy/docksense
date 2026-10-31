@@ -1,0 +1,187 @@
+{
+  "experiment": "ensemble_v3_conformal_triage_ews",
+  "notebook": "notebooks/07_ews_ensemble.ipynb",
+  "scripts": {
+    "train": "ensemble_v3.py",
+    "ews": "ews_v3.py"
+  },
+  "produksi_tidak_diubah": true,
+  "konformal": {
+    "lgb": {
+      "width": {
+        "95": 89.98,
+        "90": 61.61,
+        "80": 39.57
+      },
+      "coverage_test_pct": {
+        "95": 95.22,
+        "90": 90.27,
+        "80": 80.89
+      }
+    },
+    "ensemble": {
+      "width": {
+        "95": 94.52,
+        "90": 65.9,
+        "80": 40.06
+      },
+      "coverage_test_pct": {
+        "95": 96.2,
+        "90": 91.5,
+        "80": 81.58
+      }
+    }
+  },
+  "triage": {
+    "lgb": {
+      "thresholds": {
+        "fast_q50_h": 38.0,
+        "slow_q50_h": 74.0,
+        "slow_q90_h": 114.6,
+        "slow_median_min_h": 61.1,
+        "basis": "kuantil prediksi pada test set periode stabil 2021-08..09",
+        "n_test": 10448
+      },
+      "label_quality": {
+        "FAST": {
+          "n": 4176,
+          "share_pct": 39.97,
+          "true_median_h": 23.7,
+          "true_p90_h": 66.93,
+          "pred_q50_median_h": 27.12
+        },
+        "MEDIUM": {
+          "n": 3345,
+          "share_pct": 32.02,
+          "true_median_h": 48.9,
+          "true_p90_h": 112.38,
+          "pred_q50_median_h": 48.9
+        },
+        "SLOW": {
+          "n": 2927,
+          "share_pct": 28.01,
+          "true_median_h": 83.78,
+          "true_p90_h": 157.4,
+          "pred_q50_median_h": 75.6
+        }
+      },
+      "slow_fast_ratio": 3.54,
+      "spearman_label_vs_actual": 0.5603
+    },
+    "ens": {
+      "thresholds": {
+        "fast_q50_h": 36.9,
+        "slow_q50_h": 78.1,
+        "slow_q90_h": 116.5,
+        "slow_median_min_h": 61.7,
+        "basis": "kuantil prediksi pada test set periode stabil 2021-08..09",
+        "n_test": 10448
+      },
+      "label_quality": {
+        "FAST": {
+          "n": 4178,
+          "share_pct": 39.99,
+          "true_median_h": 23.32,
+          "true_p90_h": 67.43,
+          "pred_q50_median_h": 25.98
+        },
+        "MEDIUM": {
+          "n": 3351,
+          "share_pct": 32.07,
+          "true_median_h": 48.91,
+          "true_p90_h": 108.42,
+          "pred_q50_median_h": 48.21
+        },
+        "SLOW": {
+          "n": 2919,
+          "share_pct": 27.94,
+          "true_median_h": 85.56,
+          "true_p90_h": 157.94,
+          "pred_q50_median_h": 79.9
+        }
+      },
+      "slow_fast_ratio": 3.67,
+      "spearman_label_vs_actual": 0.5702
+    },
+    "agreement_pct": 84.28
+  },
+  "ews": {
+    "delta_vs_production": {
+      "WARNING_6h": {
+        "prod_ews_f1": 0.371,
+        "global_f1": 0.371,
+        "delta_global": 0.0,
+        "walkfwd_f1": 0.4189,
+        "delta_walkfwd": 0.0479,
+        "dwell_f1": 0.7728,
+        "delta_dwell": 0.4018
+      },
+      "WARNING_12h": {
+        "prod_ews_f1": 0.4011,
+        "global_f1": 0.4011,
+        "delta_global": 0.0,
+        "walkfwd_f1": 0.4443,
+        "delta_walkfwd": 0.0432,
+        "dwell_f1": 0.6971,
+        "delta_dwell": 0.296
+      },
+      "WARNING_24h": {
+        "prod_ews_f1": 0.481,
+        "global_f1": 0.481,
+        "delta_global": 0.0,
+        "walkfwd_f1": 0.4975,
+        "delta_walkfwd": 0.0165,
+        "dwell_f1": 0.5922,
+        "delta_dwell": 0.1112
+      },
+      "CRITICAL_6h": {
+        "prod_ews_f1": 0.2779,
+        "global_f1": 0.2779,
+        "delta_global": 0.0,
+        "walkfwd_f1": 0.3094,
+        "delta_walkfwd": 0.0315,
+        "dwell_f1": 0.7009,
+        "delta_dwell": 0.423
+      },
+      "CRITICAL_12h": {
+        "prod_ews_f1": 0.3042,
+        "global_f1": 0.3042,
+        "delta_global": 0.0,
+        "walkfwd_f1": 0.3341,
+        "delta_walkfwd": 0.0299,
+        "dwell_f1": 0.6002,
+        "delta_dwell": 0.296
+      },
+      "CRITICAL_24h": {
+        "prod_ews_f1": 0.3995,
+        "global_f1": 0.3995,
+        "delta_global": 0.0,
+        "walkfwd_f1": 0.4029,
+        "delta_walkfwd": 0.0034,
+        "dwell_f1": 0.4748,
+        "delta_dwell": 0.0753
+      }
+    },
+    "dwell_f1": {
+      "WARNING_6h": 0.7728,
+      "WARNING_12h": 0.6971,
+      "WARNING_24h": 0.5922,
+      "CRITICAL_6h": 0.7009,
+      "CRITICAL_12h": 0.6002,
+      "CRITICAL_24h": 0.4748
+    },
+    "walkfwd_f1": {
+      "WARNING_6h": 0.4189,
+      "WARNING_12h": 0.4443,
+      "WARNING_24h": 0.4975,
+      "CRITICAL_6h": 0.3094,
+      "CRITICAL_12h": 0.3341,
+      "CRITICAL_24h": 0.4029
+    }
+  },
+  "putusan": {
+    "konformal": "layak",
+    "triage": "kandidat varian v3",
+    "ews": "belum terbukti; EWS produksi dipertahankan"
+  }
+}

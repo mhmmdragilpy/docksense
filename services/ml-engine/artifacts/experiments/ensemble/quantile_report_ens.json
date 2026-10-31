@@ -1,0 +1,179 @@
+{
+  "pre_arrival_strict": {
+    "q25": {
+      "coverage_pct": 27.16,
+      "pinball": 8.59,
+      "mae_h": 29.3
+    },
+    "q50": {
+      "coverage_pct": 50.69,
+      "pinball": 12.526,
+      "mae_h": 25.05
+    },
+    "q75": {
+      "coverage_pct": 73.81,
+      "pinball": 11.401,
+      "mae_h": 30.64
+    },
+    "q90": {
+      "coverage_pct": 87.77,
+      "pinball": 7.064,
+      "mae_h": 47.34
+    },
+    "median_vs_baseline": {
+      "median_model_mae_h": 25.05,
+      "baseline_mae_h": 34.31,
+      "spearman_rho": 0.6084
+    },
+    "long_dwell_hit": {
+      "recall_long_dwell_pct": 87.67,
+      "precision_long_dwell_pct": 31.75,
+      "q90_gt_96h_pct": 49.52
+    },
+    "conformal": {
+      "width": {
+        "95": 89.98,
+        "90": 61.61,
+        "80": 39.57
+      },
+      "coverage_test_pct": {
+        "95": 95.22,
+        "90": 90.27,
+        "80": 80.89
+      }
+    },
+    "model": "LGB quantile (produksi)"
+  },
+  "ensemble_lgb_mlp": {
+    "q25": {
+      "coverage_pct": 24.75,
+      "pinball": 8.383,
+      "mae_h": 28.75
+    },
+    "q50": {
+      "coverage_pct": 50.24,
+      "pinball": 12.065,
+      "mae_h": 24.13
+    },
+    "q75": {
+      "coverage_pct": 76.03,
+      "pinball": 10.948,
+      "mae_h": 30.37
+    },
+    "q90": {
+      "coverage_pct": 90.35,
+      "pinball": 6.746,
+      "mae_h": 48.12
+    },
+    "median_vs_baseline": {
+      "median_model_mae_h": 24.13,
+      "baseline_mae_h": 34.31,
+      "spearman_rho": 0.6253
+    },
+    "long_dwell_hit": {
+      "recall_long_dwell_pct": 89.17,
+      "precision_long_dwell_pct": 32.12,
+      "q90_gt_96h_pct": 49.8
+    },
+    "conformal": {
+      "width": {
+        "95": 94.52,
+        "90": 65.9,
+        "80": 40.06
+      },
+      "coverage_test_pct": {
+        "95": 96.2,
+        "90": 91.5,
+        "80": 81.58
+      }
+    },
+    "model": "Ensemble LGB+MLP"
+  },
+  "mlp_only": {
+    "q25": {
+      "coverage_pct": 23.97,
+      "pinball": 8.605,
+      "mae_h": 29.05
+    },
+    "q50": {
+      "coverage_pct": 49.12,
+      "pinball": 12.314,
+      "mae_h": 24.63
+    },
+    "q75": {
+      "coverage_pct": 76.42,
+      "pinball": 11.29,
+      "mae_h": 31.68
+    },
+    "q90": {
+      "coverage_pct": 90.93,
+      "pinball": 6.941,
+      "mae_h": 49.93
+    },
+    "median_vs_baseline": {
+      "median_model_mae_h": 24.63,
+      "baseline_mae_h": 34.31,
+      "spearman_rho": 0.5914
+    },
+    "long_dwell_hit": {
+      "recall_long_dwell_pct": 88.95,
+      "precision_long_dwell_pct": 31.7,
+      "q90_gt_96h_pct": 50.33
+    },
+    "conformal": {
+      "width": {
+        "95": 89.98,
+        "90": 61.61,
+        "80": 39.57
+      },
+      "coverage_test_pct": {
+        "95": 95.09,
+        "90": 89.62,
+        "80": 80.74
+      }
+    },
+    "model": "MLP quantile 3-seed"
+  },
+  "mlp_seconds_per_quantile": {
+    "q25": [
+      89.1,
+      66.1,
+      64.0
+    ],
+    "q50": [
+      63.8,
+      65.6,
+      63.3
+    ],
+    "q75": [
+      62.8,
+      63.1,
+      63.0
+    ],
+    "q90": [
+      63.4,
+      71.0,
+      67.0
+    ]
+  },
+  "mlp_config": {
+    "width": 512,
+    "depth": 4,
+    "dropout": 0.15,
+    "epochs": 300,
+    "lr": 0.001,
+    "bs": 512,
+    "wd": 0.0001,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "device": "cuda",
+    "loss": "pinball (scaled target)"
+  },
+  "weights": {
+    "lgb": 0.5,
+    "mlp": 0.5
+  }
+}

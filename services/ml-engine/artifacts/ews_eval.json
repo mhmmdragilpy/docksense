@@ -1,0 +1,356 @@
+{
+  "variant": "ews_occupancy_projection",
+  "data": "dataset inti (Mendeley CC BY 4.0); TRUCK_OUT masa depan tidak dipakai",
+  "window": {
+    "start": "2021-08-01 00:00:00",
+    "end": "2021-09-30 00:00:00"
+  },
+  "step_h": 1,
+  "thresholds": {
+    "WARNING": 0.75,
+    "CRITICAL": 0.85
+  },
+  "capacity_definition": "puncak okupansi 1 jam blok pada periode evaluasi; software yard-blocks reaktif (dok. \u00a78)",
+  "model_note": "Proyeksi = TEU tercatat + kedatangan terlihat x survival empiris (Kaplan-Meier) dengan keputusan P>0.5, dikoreksi median bias 3 hari terakhir.",
+  "survival_note": "Dataset inti tidak memiliki kasus aktif ('in yard') layaknya dataset sintetis; survival di sini dipakai sebagai estimator P(tetap), bukan pengganti censoring yang sesungguhnya.",
+  "blocks": {
+    "H": {
+      "capacity_teu": 115.0,
+      "median_occ": 0.0,
+      "p90_occ": 0.0
+    },
+    "I": {
+      "capacity_teu": 806.0,
+      "median_occ": 475.0,
+      "p90_occ": 643.0
+    },
+    "J": {
+      "capacity_teu": 864.0,
+      "median_occ": 481.0,
+      "p90_occ": 671.0
+    },
+    "K": {
+      "capacity_teu": 830.0,
+      "median_occ": 462.0,
+      "p90_occ": 627.0
+    },
+    "L": {
+      "capacity_teu": 759.0,
+      "median_occ": 427.0,
+      "p90_occ": 574.0
+    },
+    "M": {
+      "capacity_teu": 686.0,
+      "median_occ": 394.0,
+      "p90_occ": 539.0
+    },
+    "N": {
+      "capacity_teu": 414.0,
+      "median_occ": 203.0,
+      "p90_occ": 312.0
+    },
+    "O": {
+      "capacity_teu": 484.0,
+      "median_occ": 281.0,
+      "p90_occ": 412.0
+    },
+    "P": {
+      "capacity_teu": 389.0,
+      "median_occ": 198.0,
+      "p90_occ": 306.0
+    },
+    "YY": {
+      "capacity_teu": 162.0,
+      "median_occ": 56.0,
+      "p90_occ": 122.0
+    },
+    "Z": {
+      "capacity_teu": 139.0,
+      "median_occ": 48.0,
+      "p90_occ": 107.0
+    }
+  },
+  "caveat": [
+    "Dataset inti tidak punya timestamp BAPLIE per kontainer ataupun entitas kapal, sehingga kedatangan 'terlihat' memakai STACK historis ala oracle-visibility. Angka ini batas atas, bukan kinerja operasional nyata.",
+    "Kapasitas blok nyata tidak ada di dataset (yard-blocks software reaktif); 'capacity_teu' = puncak historis blok dan hanya untuk membuat ambang relatif.",
+    "Nilai ORACLE (baseline_oracle_arrivals) = proyeksi yang tahu kedatangan pasti; selisih EWS vs oracle menunjukkan ruang perbaikan kalau jadwal kapal tersedia."
+  ],
+  "results": {
+    "WARNING_6h": {
+      "threshold_ratio": 0.75,
+      "horizon_h": 6,
+      "steps": 15851,
+      "target_positive_pct": 16.53,
+      "label_persistence_pct": 96.17,
+      "ews": {
+        "TP": 815,
+        "FP": 959,
+        "FN": 1805,
+        "TN": 12272,
+        "precision": 0.4594,
+        "recall": 0.3111,
+        "f1": 0.371
+      },
+      "baseline_now": {
+        "TP": 2013,
+        "FP": 0,
+        "FN": 607,
+        "TN": 13231,
+        "precision": 1.0,
+        "recall": 0.7683,
+        "f1": 0.869
+      },
+      "baseline_oracle_arrivals": {
+        "TP": 2620,
+        "FP": 0,
+        "FN": 0,
+        "TN": 13231,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "lead_ews": {
+        "episodes": 90,
+        "episodes_with_alert": 58,
+        "median_h": 20.0,
+        "mean_h": 19.2
+      },
+      "lead_baseline": {
+        "episodes": 90,
+        "episodes_with_alert": 18,
+        "median_h": 24.0,
+        "mean_h": 19.8
+      }
+    },
+    "WARNING_12h": {
+      "threshold_ratio": 0.75,
+      "horizon_h": 12,
+      "steps": 15851,
+      "target_positive_pct": 19.82,
+      "label_persistence_pct": 92.88,
+      "ews": {
+        "TP": 986,
+        "FP": 788,
+        "FN": 2156,
+        "TN": 11921,
+        "precision": 0.5558,
+        "recall": 0.3138,
+        "f1": 0.4011
+      },
+      "baseline_now": {
+        "TP": 2013,
+        "FP": 0,
+        "FN": 1129,
+        "TN": 12709,
+        "precision": 1.0,
+        "recall": 0.6407,
+        "f1": 0.781
+      },
+      "baseline_oracle_arrivals": {
+        "TP": 3142,
+        "FP": 0,
+        "FN": 0,
+        "TN": 12709,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "lead_ews": {
+        "episodes": 84,
+        "episodes_with_alert": 54,
+        "median_h": 13.5,
+        "mean_h": 14.6
+      },
+      "lead_baseline": {
+        "episodes": 84,
+        "episodes_with_alert": 17,
+        "median_h": 24.0,
+        "mean_h": 18.9
+      }
+    },
+    "WARNING_24h": {
+      "threshold_ratio": 0.75,
+      "horizon_h": 24,
+      "steps": 15851,
+      "target_positive_pct": 25.75,
+      "label_persistence_pct": 86.95,
+      "ews": {
+        "TP": 1408,
+        "FP": 366,
+        "FN": 2673,
+        "TN": 11404,
+        "precision": 0.7937,
+        "recall": 0.345,
+        "f1": 0.481
+      },
+      "baseline_now": {
+        "TP": 2013,
+        "FP": 0,
+        "FN": 2068,
+        "TN": 11770,
+        "precision": 1.0,
+        "recall": 0.4933,
+        "f1": 0.6606
+      },
+      "baseline_oracle_arrivals": {
+        "TP": 4081,
+        "FP": 0,
+        "FN": 0,
+        "TN": 11770,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "lead_ews": {
+        "episodes": 76,
+        "episodes_with_alert": 35,
+        "median_h": 4.0,
+        "mean_h": 7.5
+      },
+      "lead_baseline": {
+        "episodes": 76,
+        "episodes_with_alert": 16,
+        "median_h": 24.0,
+        "mean_h": 19.8
+      }
+    },
+    "CRITICAL_6h": {
+      "threshold_ratio": 0.85,
+      "horizon_h": 6,
+      "steps": 15851,
+      "target_positive_pct": 6.18,
+      "label_persistence_pct": 98.24,
+      "ews": {
+        "TP": 235,
+        "FP": 477,
+        "FN": 744,
+        "TN": 14395,
+        "precision": 0.3301,
+        "recall": 0.24,
+        "f1": 0.2779
+      },
+      "baseline_now": {
+        "TP": 700,
+        "FP": 0,
+        "FN": 279,
+        "TN": 14872,
+        "precision": 1.0,
+        "recall": 0.715,
+        "f1": 0.8338
+      },
+      "baseline_oracle_arrivals": {
+        "TP": 979,
+        "FP": 0,
+        "FN": 0,
+        "TN": 14872,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "lead_ews": {
+        "episodes": 45,
+        "episodes_with_alert": 24,
+        "median_h": 19.0,
+        "mean_h": 18.8
+      },
+      "lead_baseline": {
+        "episodes": 45,
+        "episodes_with_alert": 7,
+        "median_h": 17.0,
+        "mean_h": 16.1
+      }
+    },
+    "CRITICAL_12h": {
+      "threshold_ratio": 0.85,
+      "horizon_h": 12,
+      "steps": 15851,
+      "target_positive_pct": 7.78,
+      "label_persistence_pct": 96.63,
+      "ews": {
+        "TP": 296,
+        "FP": 416,
+        "FN": 938,
+        "TN": 14201,
+        "precision": 0.4157,
+        "recall": 0.2399,
+        "f1": 0.3042
+      },
+      "baseline_now": {
+        "TP": 700,
+        "FP": 0,
+        "FN": 534,
+        "TN": 14617,
+        "precision": 1.0,
+        "recall": 0.5673,
+        "f1": 0.7239
+      },
+      "baseline_oracle_arrivals": {
+        "TP": 1234,
+        "FP": 0,
+        "FN": 0,
+        "TN": 14617,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "lead_ews": {
+        "episodes": 43,
+        "episodes_with_alert": 22,
+        "median_h": 13.0,
+        "mean_h": 14.0
+      },
+      "lead_baseline": {
+        "episodes": 43,
+        "episodes_with_alert": 6,
+        "median_h": 17.0,
+        "mean_h": 14.3
+      }
+    },
+    "CRITICAL_24h": {
+      "threshold_ratio": 0.85,
+      "horizon_h": 24,
+      "steps": 15851,
+      "target_positive_pct": 10.83,
+      "label_persistence_pct": 93.59,
+      "ews": {
+        "TP": 485,
+        "FP": 227,
+        "FN": 1231,
+        "TN": 13908,
+        "precision": 0.6812,
+        "recall": 0.2826,
+        "f1": 0.3995
+      },
+      "baseline_now": {
+        "TP": 700,
+        "FP": 0,
+        "FN": 1016,
+        "TN": 14135,
+        "precision": 1.0,
+        "recall": 0.4079,
+        "f1": 0.5795
+      },
+      "baseline_oracle_arrivals": {
+        "TP": 1716,
+        "FP": 0,
+        "FN": 0,
+        "TN": 14135,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "lead_ews": {
+        "episodes": 40,
+        "episodes_with_alert": 18,
+        "median_h": 2.5,
+        "mean_h": 6.1
+      },
+      "lead_baseline": {
+        "episodes": 40,
+        "episodes_with_alert": 4,
+        "median_h": 12.0,
+        "mean_h": 11.0
+      }
+    }
+  }
+}

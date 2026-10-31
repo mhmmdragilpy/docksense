@@ -1,0 +1,114 @@
+{
+  "n_samples": 47493,
+  "features_numeric": [
+    "ctr_size",
+    "gross_ton",
+    "lead_baplie_atb_h"
+  ],
+  "features_categorical": [
+    "shipping_line",
+    "job_del_doctype"
+  ],
+  "iqr_outliers_removed": 4748,
+  "best_k": 3,
+  "silhouette": 0.2114,
+  "silhouette_by_k": {
+    "2": 0.3997,
+    "3": 0.2114,
+    "4": 0.1073,
+    "5": 0.085,
+    "6": 0.0784
+  },
+  "selection_note": "k dipilih: silhouette tertinggi, kecuali triplet k=3 seimbang (semua klaster >= 15 % -> dipakai untuk zonasi FAST/MEDIUM/SLOW).",
+  "k_search": [
+    {
+      "k": 2,
+      "silhouette": 0.3997,
+      "cost": 6471474.82,
+      "min_cluster_pct": 48.02,
+      "usable": true
+    },
+    {
+      "k": 3,
+      "silhouette": 0.2114,
+      "cost": 4678098.47,
+      "min_cluster_pct": 23.32,
+      "usable": true
+    },
+    {
+      "k": 4,
+      "silhouette": 0.1073,
+      "cost": 3172726.83,
+      "min_cluster_pct": 23.23,
+      "usable": true
+    },
+    {
+      "k": 5,
+      "silhouette": 0.085,
+      "cost": 2743827.22,
+      "min_cluster_pct": 7.98,
+      "usable": true
+    },
+    {
+      "k": 6,
+      "silhouette": 0.0784,
+      "cost": 2290235.49,
+      "min_cluster_pct": 7.09,
+      "usable": true
+    }
+  ],
+  "clusters": [
+    {
+      "cluster": 0,
+      "n": 19487,
+      "share_pct": 41.03,
+      "ctr_size_mode": "40.0",
+      "gross_ton_median": 27.9,
+      "lead_h_median": 19.36,
+      "top_ctr_type": "DRY",
+      "top_doctype": "SPPB",
+      "dwell_median_h": 39.11,
+      "dwell_p90_h": 121.99
+    },
+    {
+      "cluster": 1,
+      "n": 16931,
+      "share_pct": 35.65,
+      "ctr_size_mode": "20.0",
+      "gross_ton_median": 25.12,
+      "lead_h_median": 16.93,
+      "top_ctr_type": "DRY",
+      "top_doctype": "SPPB",
+      "dwell_median_h": 46.9,
+      "dwell_p90_h": 125.07
+    },
+    {
+      "cluster": 2,
+      "n": 11075,
+      "share_pct": 23.32,
+      "ctr_size_mode": "20.0",
+      "gross_ton_median": 26.28,
+      "lead_h_median": 34.88,
+      "top_ctr_type": "DRY",
+      "top_doctype": "SPPB",
+      "dwell_median_h": 50.13,
+      "dwell_p90_h": 122.86
+    }
+  ],
+  "operational_distribution_pct": {
+    "FAST": 41.03,
+    "MEDIUM": 35.65,
+    "SLOW": 23.32
+  },
+  "operational_zone_map": {
+    "FAST": [
+      0
+    ],
+    "MEDIUM": [
+      1
+    ],
+    "SLOW": [
+      2
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+[
+  {
+    "skenario": "A. baseline: STACK->TRUCK_OUT, tanpa IQR",
+    "target": "dwell_stack_hours",
+    "iqr": false,
+    "n_train": 41761,
+    "n_test": 10440,
+    "dwell_median_h": 44.04,
+    "rmse_h": 38.9,
+    "mae_h": 25.43,
+    "spearman_rho": 0.6,
+    "mae_baseline_h": 34.47,
+    "within_24h_pct": 65.43
+  },
+  {
+    "skenario": "B. target proposal: DISCHARGE->TRUCK_OUT, tanpa IQR",
+    "target": "dwell_hours",
+    "iqr": false,
+    "n_train": 41793,
+    "n_test": 10448,
+    "dwell_median_h": 44.08,
+    "rmse_h": 39.1,
+    "mae_h": 25.48,
+    "spearman_rho": 0.5968,
+    "mae_baseline_h": 34.31,
+    "within_24h_pct": 65.76
+  },
+  {
+    "skenario": "C. final: DISCHARGE->TRUCK_OUT + IQR (proposal \u00a73.4)",
+    "target": "dwell_hours",
+    "iqr": true,
+    "n_train": 40283,
+    "n_test": 10071,
+    "dwell_median_h": 42.87,
+    "rmse_h": 31.69,
+    "mae_h": 21.93,
+    "spearman_rho": 0.5999,
+    "mae_baseline_h": 30.16,
+    "within_24h_pct": 68.47
+  }
+]

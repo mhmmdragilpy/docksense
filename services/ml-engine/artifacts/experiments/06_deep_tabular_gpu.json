@@ -1,0 +1,330 @@
+{
+  "experiment": "deep_tabular_gpu_vs_lightgbm",
+  "notebook": "notebooks/06_deep_tabular_gpu.ipynb",
+  "data": {
+    "cases_period": "2021-08-01..2021-09-30",
+    "n_train": 41793,
+    "n_test": 10448,
+    "features": [
+      "ctr_size",
+      "gross_ton",
+      "lead_baplie_atb_h",
+      "baplie_hour",
+      "arrival_month",
+      "arrival_dow",
+      "ctr_type",
+      "job_del_doctype"
+    ],
+    "forbidden_enforced": [
+      "customs_wait_hours",
+      "gate_wait_hours",
+      "truck_in_to_unstack_h",
+      "has_red_flag_pib",
+      "has_behandle",
+      "has_plp",
+      "has_transshipment"
+    ],
+    "split": "within_period_split(0.8/0.2, seed 42)"
+  },
+  "device": {
+    "name": "NVIDIA GeForce RTX 2050",
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0"
+  },
+  "baseline_production": {
+    "mae_h": 25.477,
+    "rmse_h": 39.101,
+    "spearman_rho": 0.5968,
+    "within_24h_pct": 65.76
+  },
+  "selection_rule": {
+    "min_mae_gain_pct": 3.0,
+    "max_rho_drop": 0.01
+  },
+  "comparison": [
+    {
+      "model": "LightGBM (produksi)",
+      "MAE": 25.477,
+      "RMSE": 39.101,
+      "rho": 0.5968,
+      "\u00b124h %": 65.76,
+      "MAE vs LGB %": 0.0,
+      "rho vs LGB": 0.0,
+      "layak_menggantikan": true
+    },
+    {
+      "model": "MLP GPU 3-seed",
+      "MAE": 25.109,
+      "RMSE": 38.934,
+      "rho": 0.5884,
+      "\u00b124h %": 66.62,
+      "MAE vs LGB %": 1.44,
+      "rho vs LGB": -0.0084,
+      "layak_menggantikan": false
+    },
+    {
+      "model": "Ensemble LGB+MLP",
+      "MAE": 24.396,
+      "RMSE": 37.429,
+      "rho": 0.6191,
+      "\u00b124h %": 67.42,
+      "MAE vs LGB %": 4.24,
+      "rho vs LGB": 0.0223,
+      "layak_menggantikan": true
+    }
+  ],
+  "significance": {
+    "wilcoxon_ensemble_vs_lgb_p": 1.5946506037776857e-19,
+    "wilcoxon_mlp_vs_lgb_p": 0.8465911643537248
+  },
+  "conclusion": "MLP GPU belum menggantikan LightGBM (MAE 25,11 vs 25,48 tanpa bukti signifikan per kontainer; rho turun 0,009). Ensemble LGB+MLP menurunkan MAE 4,2% dan menaikkan rho menjadi 0,62 -> kandidat varian produksi (v3) setelah konformal ensemble dihitung ulang.",
+  "scenarios": {
+    "1_lightgbm_default": {
+      "model": "LightGBM L1 (default 900 pohon)",
+      "fit_s": 2.2,
+      "predict_s": null,
+      "rmse_h": 39.101,
+      "mae_h": 25.477,
+      "wape_pct": 44.91,
+      "spearman_rho": 0.5968,
+      "within_24h_pct": 65.76,
+      "within_12h_pct": 41.75
+    },
+    "2_lightgbm_oof_refit": {
+      "model": "LightGBM L1 (OOF 5-fold + refit)",
+      "rmse_h": 39.101,
+      "mae_h": 25.477,
+      "wape_pct": 44.91,
+      "spearman_rho": 0.5968,
+      "within_24h_pct": 65.76,
+      "within_12h_pct": 41.75,
+      "conformal_90_width_h": 61.61,
+      "conformal_90_coverage_test": 0.8987
+    },
+    "3_mlp_gpu_tuning": [
+      {
+        "model": "GPU MLP",
+        "enc": "onehot",
+        "width": 256,
+        "depth": 3,
+        "dropout": 0.15,
+        "target": "log1p",
+        "loss": "l1",
+        "epochs": 80,
+        "lr": 0.001,
+        "fit_s": 9.2,
+        "rmse_h": 45.032,
+        "mae_h": 30.886,
+        "wape_pct": 54.44,
+        "spearman_rho": 0.3625,
+        "within_24h_pct": 57.44,
+        "within_12h_pct": 30.68
+      },
+      {
+        "model": "GPU MLP",
+        "enc": "onehot",
+        "width": 512,
+        "depth": 4,
+        "dropout": 0.2,
+        "target": "log1p",
+        "loss": "l1",
+        "epochs": 120,
+        "lr": 0.001,
+        "fit_s": 19.81,
+        "rmse_h": 41.766,
+        "mae_h": 28.062,
+        "wape_pct": 49.47,
+        "spearman_rho": 0.4968,
+        "within_24h_pct": 61.61,
+        "within_12h_pct": 36.46
+      },
+      {
+        "model": "GPU MLP",
+        "enc": "embed",
+        "width": 256,
+        "depth": 3,
+        "dropout": 0.15,
+        "target": "log1p",
+        "loss": "l1",
+        "epochs": 80,
+        "lr": 0.001,
+        "fit_s": 14.82,
+        "rmse_h": 45.575,
+        "mae_h": 31.407,
+        "wape_pct": 55.36,
+        "spearman_rho": 0.3296,
+        "within_24h_pct": 55.77,
+        "within_12h_pct": 30.21
+      },
+      {
+        "model": "GPU MLP",
+        "enc": "onehot",
+        "width": 512,
+        "depth": 4,
+        "dropout": 0.2,
+        "target": "sqrt",
+        "loss": "l1",
+        "epochs": 120,
+        "lr": 0.001,
+        "fit_s": 28.64,
+        "rmse_h": 40.622,
+        "mae_h": 27.16,
+        "wape_pct": 47.88,
+        "spearman_rho": 0.5252,
+        "within_24h_pct": 62.92,
+        "within_12h_pct": 38.53
+      },
+      {
+        "model": "GPU MLP",
+        "enc": "onehot",
+        "width": 512,
+        "depth": 4,
+        "dropout": 0.2,
+        "target": "log1p",
+        "loss": "huber",
+        "epochs": 120,
+        "lr": 0.001,
+        "fit_s": 27.95,
+        "rmse_h": 41.365,
+        "mae_h": 27.943,
+        "wape_pct": 49.26,
+        "spearman_rho": 0.5092,
+        "within_24h_pct": 61.45,
+        "within_12h_pct": 36.29
+      },
+      {
+        "model": "GPU MLP",
+        "enc": "onehot",
+        "width": 512,
+        "depth": 4,
+        "dropout": 0.2,
+        "target": "sqrt",
+        "loss": "l1",
+        "epochs": 300,
+        "lr": 0.001,
+        "fit_s": 62.72,
+        "rmse_h": 39.123,
+        "mae_h": 25.496,
+        "wape_pct": 44.94,
+        "spearman_rho": 0.5738,
+        "within_24h_pct": 65.81,
+        "within_12h_pct": 42.73
+      },
+      {
+        "model": "GPU MLP",
+        "enc": "onehot",
+        "width": 512,
+        "depth": 5,
+        "dropout": 0.2,
+        "target": "sqrt",
+        "loss": "l1",
+        "epochs": 300,
+        "lr": 0.0007,
+        "fit_s": 66.96,
+        "rmse_h": 39.016,
+        "mae_h": 25.293,
+        "wape_pct": 44.58,
+        "spearman_rho": 0.5777,
+        "within_24h_pct": 66.29,
+        "within_12h_pct": 43.11
+      },
+      {
+        "model": "GPU MLP",
+        "enc": "onehot",
+        "width": 1024,
+        "depth": 4,
+        "dropout": 0.25,
+        "target": "sqrt",
+        "loss": "l1",
+        "epochs": 300,
+        "lr": 0.0007,
+        "fit_s": 162.96,
+        "rmse_h": 39.034,
+        "mae_h": 25.191,
+        "wape_pct": 44.41,
+        "spearman_rho": 0.5821,
+        "within_24h_pct": 66.36,
+        "within_12h_pct": 43.58
+      },
+      {
+        "model": "GPU MLP",
+        "enc": "onehot",
+        "width": 512,
+        "depth": 4,
+        "dropout": 0.2,
+        "target": "sqrt",
+        "loss": "l1",
+        "epochs": 300,
+        "lr": 0.001,
+        "fit_s": 76.13,
+        "rmse_h": 39.098,
+        "mae_h": 25.201,
+        "wape_pct": 44.42,
+        "spearman_rho": 0.5875,
+        "within_24h_pct": 66.4,
+        "within_12h_pct": 44.08
+      }
+    ],
+    "4_mlp_gpu_final_3seed": {
+      "model": "GPU MLP ensemble (3 seed)",
+      "enc": "onehot",
+      "width": 512,
+      "depth": 4,
+      "dropout": 0.2,
+      "target": "sqrt",
+      "loss": "l1",
+      "epochs": 300,
+      "lr": 0.001,
+      "bs": 512,
+      "rmse_h": 38.934,
+      "mae_h": 25.109,
+      "wape_pct": 44.26,
+      "spearman_rho": 0.5884,
+      "within_24h_pct": 66.62,
+      "within_12h_pct": 44.13,
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "seed_runs": [
+        {
+          "mae_h": 25.201,
+          "rmse_h": 39.098,
+          "wape_pct": 44.42,
+          "spearman_rho": 0.5875,
+          "within_24h_pct": 66.4,
+          "within_12h_pct": 44.08,
+          "fit_s": 71.34
+        },
+        {
+          "mae_h": 25.224,
+          "rmse_h": 39.036,
+          "wape_pct": 44.46,
+          "spearman_rho": 0.585,
+          "within_24h_pct": 66.59,
+          "within_12h_pct": 43.86,
+          "fit_s": 65.46
+        },
+        {
+          "mae_h": 25.222,
+          "rmse_h": 39.099,
+          "wape_pct": 44.46,
+          "spearman_rho": 0.5858,
+          "within_24h_pct": 66.47,
+          "within_12h_pct": 44.03,
+          "fit_s": 64.52
+        }
+      ]
+    },
+    "5_ensemble_lgb_mlp": {
+      "model": "Ensemble 50% LGB + 50% MLP",
+      "rmse_h": 37.429,
+      "mae_h": 24.396,
+      "wape_pct": 43.0,
+      "spearman_rho": 0.6191,
+      "within_24h_pct": 67.42,
+      "within_12h_pct": 43.59
+    }
+  }
+}

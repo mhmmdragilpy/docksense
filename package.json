@@ -1,0 +1,26 @@
+{
+  "name": "docksense",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Predictive Port Intelligence Platform (Dock-Sense)",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev --workspace=apps/server",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "build": "npm run build --workspaces",
+    "db:push": "npm run db:push --workspace=apps/server",
+    "db:studio": "npm run db:studio --workspace=apps/server"
+  },
+  "keywords": [
+    "smart-port",
+    "dwell-time",
+    "drizzle-orm",
+    "sqlite",
+    "xgboost",
+    "lightgbm"
+  ],
+  "author": "Muhammad Ragil",
+  "license": "UNLICENSED"
+}

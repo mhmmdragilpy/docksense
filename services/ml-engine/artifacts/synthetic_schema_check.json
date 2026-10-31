@@ -1,0 +1,71 @@
+{
+  "source": "database-sample port-container-dwell-time-log (CC0), sintetis",
+  "usage": "ARSITEKTUR ONLY - tidak dipakai training, tidak ada klaim MAE/rho",
+  "training_isolation": {
+    "processed_rows": 78594,
+    "synthetic_rows": 499,
+    "container_no_overlap": 0,
+    "isolated": true,
+    "note": "training hanya DRY dari dataset inti; sintetis cargo_class (bukan DRY/RFR) dan nomor kontainer tidak ada di processed parquet"
+  },
+  "server_contract_mapping": {
+    "id": null,
+    "containerNumber": "container_no",
+    "isoCode": "size_class",
+    "size": "size_class",
+    "weightTon": "gross_weight_t",
+    "shippingLine": null,
+    "destinationPort": null,
+    "status": "status",
+    "ctrType": "cargo_class",
+    "jobDelDoctype": null,
+    "leadBaplieAtbHours": null,
+    "assignedBlockId": "yard_block_id"
+  },
+  "server_contract_gaps": [
+    "id",
+    "shippingLine",
+    "destinationPort",
+    "jobDelDoctype",
+    "leadBaplieAtbHours"
+  ],
+  "ml_api_mapping": {
+    "container_id": "container_no",
+    "ctr_size": "size_class",
+    "gross_ton": "gross_weight_t",
+    "ctr_type": "DRY (asumsi impor dry)",
+    "job_del_doctype": "UNKNOWN",
+    "lead_baplie_atb_h": "median dataset inti",
+    "baplie_hour": "median dataset inti",
+    "arrival_month": "discharged_at.month (data sintetis Februari, di luar periode latih)",
+    "arrival_dow": "median dataset inti",
+    "yard_block": "yard_block_id"
+  },
+  "schema_gap": {
+    "customs_status": "tidak ada kolom; server hanya bisa menyimpan flag karantina",
+    "customs_cleared_at": "tidak ada; ini fitur paling bernilai (40-60 % dwell menurut literatur)",
+    "customs_clearance_hours": "kolom turunan; tidak bisa disimpan",
+    "haulier_id / fleet_type": "tidak ada entitas haulier di SQLite",
+    "vessel_call_id / vessel_name / service": "kontainer hanya menyimpan shippingLine (carrier)",
+    "yard_block_id.zone / tiers_high": "yard_blocks tidak punya zona & tinggi maksimum riil",
+    "gate_out_at nullable (censoring)": "schema containers punya gateOutAt, tapi status belum punya label censored untuk survival"
+  },
+  "survival_input": {
+    "censored": 50,
+    "censored_pct": 10.02,
+    "censored_has_elapsed": true,
+    "min_censored_elapsed_h": 258.42,
+    "observed_median_h": 169.61,
+    "sanity": true
+  },
+  "allocator": {
+    "n": 499,
+    "unassigned": 0,
+    "label_distribution": {
+      "SLOW": 499
+    },
+    "slots_filled": 2,
+    "capacity_teu_total": 13344,
+    "crash_free": true
+  }
+}

@@ -1,0 +1,110 @@
+[
+  {
+    "name": "SIRUSA BPS - Indikator Dwelling Time",
+    "url": "https://sirusa.web.bps.go.id/metadata/indikator/048f5d10-8496-1f7b-f3f0-75d9e6cdb4a9",
+    "status": 200,
+    "ctype": "text/html; charset=UTF-8",
+    "bytes_preview": 2048,
+    "head": "<!DOCTYPE html> <html lang=\"en-US\"> <head>     <meta charset=\"UTF-8\">     <meta name=\"viewport\" content=\"width=device-wi"
+  },
+  {
+    "name": "SIRUSA BPS - API metadata",
+    "url": "https://sirusa.web.bps.go.id/api/metadata/indikator/048f5d10-8496-1f7b-f3f0-75d9e6cdb4a9",
+    "status": 404,
+    "error": "HTTP 404"
+  },
+  {
+    "name": "BPS Web API (vars)",
+    "url": "https://webapi.bps.go.id/v1/api/list/model/var/lang/ind/domain/0000",
+    "status": 400,
+    "error": "HTTP 400"
+  },
+  {
+    "name": "HUBNET Kemenhub - halaman dataset",
+    "url": "https://hubnet.kemenhub.go.id/dataset/content/dataset/61",
+    "status": 200,
+    "ctype": "text/html; charset=UTF-8",
+    "bytes_preview": 2048,
+    "head": "<!DOCTYPE html>\r <html lang=\"id\">\r \r <head>\r     <meta charset=\"utf-8\">\r     <meta http-equiv=\"x-ua-compatible\" content="
+  },
+  {
+    "name": "HUBNET Kemenhub - API dataset",
+    "url": "https://hubnet.kemenhub.go.id/api/dataset/61",
+    "status": 404,
+    "error": "HTTP 404"
+  },
+  {
+    "name": "Inaportnet (layanan)",
+    "url": "https://inaportnet.dephub.go.id/",
+    "status": 200,
+    "ctype": "text/html; charset=UTF-8",
+    "bytes_preview": 2048,
+    "head": "<html lang=\"en\"> <!--begin::Head-->  <head>     <meta charset=\"utf-8\" />     <title>Inaportnet - Login</title>     <meta"
+  },
+  {
+    "name": "MARITIMHUB Kemenhub",
+    "url": "https://maritimhub.kemenhub.go.id",
+    "status": 200,
+    "ctype": "text/html",
+    "bytes_preview": 2048,
+    "head": "<!doctype html> <html lang=\"id\" data-beasties-container>   <head><meta name=\"x-css-async\" data-css-async=\"done\" hidden><"
+  },
+  {
+    "name": "Pelindo - customer portal",
+    "url": "https://pelindo.co.id/",
+    "status": 200,
+    "ctype": "text/html; charset=UTF-8",
+    "bytes_preview": 2048,
+    "head": "<!DOCTYPE html>\r <html lang=\"id\">\r \r <head>\r     <meta charset=\"UTF-8\">\r     <meta name=\"viewport\" content=\"width=device"
+  },
+  {
+    "name": "Pelindo - PPID",
+    "url": "https://pelindo.co.id/ppid",
+    "status": 404,
+    "error": "HTTP 404"
+  },
+  {
+    "name": "Pelindo TPKS webaccess (tracking)",
+    "url": "https://ibstpks.pelindo.co.id/webaccess/",
+    "status": 200,
+    "ctype": "text/html;charset=UTF-8",
+    "bytes_preview": 2048,
+    "head": "\r \r \r \r <!DOCTYPE html>\r <html lang=\"en\">\r     <head>\r         <meta charset=\"utf-8\" />\r         <title>Webaccess | TPKS"
+  },
+  {
+    "name": "Pelindo TPK - investor report",
+    "url": "https://www.pelindotpk.co.id/investor-report",
+    "status": 200,
+    "ctype": "text/html; charset=UTF-8",
+    "bytes_preview": 2048,
+    "head": "<!DOCTYPE html> <html lang=\"en\">     <head>         <meta charset=\"utf-8\">         <meta http-equiv=\"X-UA-Compatible\" co"
+  },
+  {
+    "name": "HDX PortWatch Indonesia - API",
+    "url": "https://data.humdata.org/api/3/action/package_show?id=indonesia-daily-port-activity-data-and-shipment-estimates",
+    "status": 200,
+    "ctype": "application/json;charset=utf-8",
+    "bytes_preview": 2048,
+    "head": "{\"help\": \"https://data.humdata.org/api/3/action/help_show?name=package_show\", \"success\": true, \"result\": {\"archived\": fa"
+  },
+  {
+    "name": "HDX PortWatch Indonesia - CSV",
+    "url": "https://data.humdata.org/dataset/2c0f31be-3561-41c8-acce-b868ef40c868/resource/a7e64ed3-14b0-4ba9-9d6a-b593ba0ab14b/download/indonesia-daily-port-activity-data-and-shipment-estimates.csv",
+    "status": 200,
+    "ctype": "text/csv",
+    "bytes_preview": 2048,
+    "head": "date,year,month,day,portid,portname,country,ISO3,portcalls_container,portcalls_dry_bulk,portcalls_general_cargo,portcall"
+  },
+  {
+    "name": "BTS/data.transportation.gov - container vessel dwell CSV",
+    "url": "https://data.transportation.gov/api/v3/views/nfsh-p62e/export.csv?accessType=DOWNLOAD",
+    "status": null,
+    "error": "URLError: <urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1010)>"
+  },
+  {
+    "name": "Katalog Satu Data Indonesia - CKAN search",
+    "url": "https://katalog.data.go.id/api/3/action/package_search?q=pelabuhan&rows=20",
+    "status": null,
+    "error": "URLError: <urlopen error [Errno 11001] getaddrinfo failed>"
+  }
+]
