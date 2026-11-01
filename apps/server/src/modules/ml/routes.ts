@@ -159,6 +159,9 @@ export async function mlRoutes(app: FastifyInstance) {
               modelVariant: p?.variant,
               recommendedCluster: p?.cluster_id,
               assignedBlockId: asRealBlock(c.assignedBlockId) ?? asRealBlock(p?.recommended_block) ?? null,
+              ctrType: c.ctrType,
+              jobDelDoctype: c.jobDelDoctype,
+              leadBaplieAtbHours: c.leadBaplieAtbHours,
               createdAt: now,
             };
           })
@@ -172,6 +175,9 @@ export async function mlRoutes(app: FastifyInstance) {
             ciLowHours: sql`excluded.ci_low_hours`,
             ciHighHours: sql`excluded.ci_high_hours`,
             assignedBlockId: sql`excluded.assigned_block_id`,
+            ctrType: sql`excluded.ctr_type`,
+            jobDelDoctype: sql`excluded.job_del_doctype`,
+            leadBaplieAtbHours: sql`excluded.lead_baplie_atb_hours`,
           },
         });
       }
@@ -382,6 +388,37 @@ export async function mlRoutes(app: FastifyInstance) {
     // origin diturunkan dari prefix id (MNF-* = manifest demo); tanpa kolom/migrasi baru.
     const data = rows.map((r) => ({ ...r, origin: r.id.startsWith('MNF-') ? 'SIMULASI' : 'BAPLIE' }));
     return { success: true, total, count: data.length, offset: q.offset, data };
+  });
+
+  /** Satu kontainer — dipakai UI untuk detail yang tidak ada di halaman tabel aktif. */
+  app.get('/api/containers/:id', async (request, reply) => {
+    const { id } = request.params as { id: string };
+    const [row] = await db.select().from(containers).where(eq(containers.id, id)).limit(1);
+    if (!row) return reply.status(404).send({ success: false, error: 'Kontainer tidak ditemukan' });
+    return { success: true, data: { ...row, origin: row.id.startsWith('MNF-') ? 'SIMULASI' : 'BAPLIE' } };
+  });
+
+  /**
+   * Agregat triage seluruh yard (bukan halaman). Tabel di UI difilter per halaman karena
+   * payload 1000 baris terlalu berat; angka ringkasan tidak boleh ikut terfilter.
+   */
+  app.get('/api/containers/summary', async () => {
+    const active = ne(containers.status, 'TRUCK_OUT');
+    const [counted] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(containers)
+      .where(active);
+    const byCluster = await db
+      .select({ cluster: containers.predictedCluster, n: sql<number>`count(*)` })
+      .from(containers)
+      .where(active)
+      .groupBy(containers.predictedCluster);
+    const clusters = { FAST: 0, MEDIUM: 0, SLOW: 0, tanpaLabel: 0 };
+    for (const r of byCluster) {
+      if (r.cluster === 'FAST' || r.cluster === 'MEDIUM' || r.cluster === 'SLOW') clusters[r.cluster] = r.n;
+      else clusters.tanpaLabel += r.n;
+    }
+    return { success: true, data: { total: counted.count, clusters } };
   });
 
   /**

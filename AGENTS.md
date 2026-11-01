@@ -21,6 +21,8 @@
 - Tanpa `autoprefixer` dan `postcss` di web: Tailwind v4 dipasang lewat plugin Vite.
 - Semua token warna/typografi ada di blok `@theme`. Pakai `bg-background`, `text-foreground`, `border-border`, `font-mono` — jangan hardcode hex baru.
 - ZodError di server ditangani satu tempat (`setErrorHandler` di `src/app.ts`) dan harus menghasilkan **400**, bukan 500.
+- Fitur ML yang dipakai model (`ctrType`, `jobDelDoctype`, `leadBaplieAtbHours`) disimpan di tabel `containers`; data lama bernilai null dan UI menampilkannya sebagai "tidak tercatat".
+- Ingest butuh ML engine di `127.0.0.1:8000`; tanpa itu `POST /api/containers/batch` balas 502 dan tidak menyimpan apa pun.
 
 ## Skill UI/UX terpasang
 

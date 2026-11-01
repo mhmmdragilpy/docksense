@@ -20,6 +20,10 @@ export const containers = sqliteTable('containers', {
   isoCode: text('iso_code').notNull(), // '20GP' (1 TEU) atau '40HC' (2 TEU)
   size: integer('size').notNull(), // 20 atau 40
   weightTon: real('weight_ton').notNull(),
+  // Fitur ML yang benar-benar dipakai model (toMlInput). Disimpan agar prediksi bisa dijelaskan.
+  ctrType: text('ctr_type'),
+  jobDelDoctype: text('job_del_doctype'),
+  leadBaplieAtbHours: real('lead_baplie_atb_hours'),
   shippingLine: text('shipping_line'),
   destinationPort: text('destination_port'),
 

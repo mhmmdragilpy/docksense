@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Package, Upload } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { useAlerts, useBlocks } from '../lib/hooks';
+import { useAlerts, useBlocks, useYardSummary } from '../lib/hooks';
 import { KpiStrip } from '../components/KpiStrip';
 import { RecommendationTable } from '../components/RecommendationTable';
 import { IngestDialog } from '../components/IngestDialog';
@@ -17,6 +17,7 @@ export interface PageProps {
 export function Dashboard({ onOpenContainer, selectedId }: PageProps) {
   const blocks = useBlocks();
   const alerts = useAlerts();
+  const summary = useYardSummary();
   const [offset, setOffset] = useState(0);
   const PAGE = 50;
   const containers = useQuery({
@@ -59,7 +60,7 @@ export function Dashboard({ onOpenContainer, selectedId }: PageProps) {
       {blocks.isLoading ? (
         <Loading label="Memuat status yard…" />
       ) : (
-        <KpiStrip blocks={blocks.data ?? []} rows={rows} totalContainers={total} alertCount={(alerts.data ?? []).length} />
+        <KpiStrip blocks={blocks.data ?? []} summary={summary.data} alertCount={(alerts.data ?? []).length} />
       )}
 
       <Card

@@ -1,17 +1,18 @@
 import { AlertTriangle, CheckCircle2, Layers, Package } from 'lucide-react';
-import type { ContainerRow, YardBlock } from '../lib/types';
+import type { YardBlock, YardSummary } from '../lib/types';
 import { pct } from '../lib/format';
 
-/** Batas warna okupansi (spesifikasi proyek: 80% waspada, 90% kritis). */
-const BAND = (r: number) => (r >= 0.9 ? 'danger' : r >= 0.8 ? 'warn' : 'safe') as 'danger' | 'warn' | 'safe';
+/** Batas warna okupansi setiap blok: ambangnya berasal dari server (warningThresholdRatio), bukan angka UI. */
+const band = (ratio: number, warn: number | undefined) =>
+  (warn != null && ratio >= warn + 0.1 ? 'danger' : warn != null && ratio >= warn ? 'warn' : 'safe') as 'danger' | 'warn' | 'safe';
 
-function Kpi({ icon, label, value, done, band, meter, children }: {
+function Kpi({ icon, label, value, band: b, meter, done, children }: {
   icon: React.ReactNode;
   label: string;
   value: string;
-  done?: boolean;
   band?: 'danger' | 'warn' | 'safe';
   meter?: number;
+  done?: boolean;
   children?: React.ReactNode;
 }) {
   const bar = { danger: 'bg-danger-solid', warn: 'bg-warn-text', safe: 'bg-safe-text' } as const;
@@ -22,10 +23,17 @@ function Kpi({ icon, label, value, done, band, meter, children }: {
         {label}
       </p>
       <p className="tabular mt-1 text-2xl font-semibold text-text-primary">{value}</p>
-      {meter != null && band && (
-        // Warna tidak sendirian: label batas numerik ikut tampil di bawah.
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg-sunken" aria-hidden>
-          <div className={`h-full rounded-full ${bar[band]}`} style={{ width: `${Math.min(100, meter * 100)}%` }} />
+      {meter != null && b && (
+        // Warna tidak sendirian: angka batas ikut tampil di bawah.
+        <div
+          role="progressbar"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(meter * 100)}
+          className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg-sunken"
+        >
+          <div className={`h-full rounded-full ${bar[b]}`} style={{ width: `${Math.min(100, meter * 100)}%` }} />
         </div>
       )}
       {children && <div className="mt-1 text-xs text-text-secondary">{children}</div>}
@@ -38,24 +46,38 @@ function Kpi({ icon, label, value, done, band, meter, children }: {
   );
 }
 
-/** 4 KPI: okupansi yard, kontainer, triage halaman ini, peringatan aktif. */
-export function KpiStrip({ blocks, rows, totalContainers, alertCount }: { blocks: YardBlock[]; rows: ContainerRow[]; totalContainers: number; alertCount: number }) {
+/** 4 KPI: okupansi yard, kontainer aktif, triage seluruh yard, peringatan aktif. */
+export function KpiStrip({ blocks, summary, alertCount }: {
+  blocks: YardBlock[];
+  summary: YardSummary | undefined;
+  alertCount: number;
+}) {
   const current = blocks.reduce((s, b) => s + b.currentTeu, 0);
   const capacity = blocks.reduce((s, b) => s + b.capacityTeu, 0);
   const ratio = capacity ? current / capacity : 0;
-  const triage = { FAST: 0, MEDIUM: 0, SLOW: 0 };
-  for (const r of rows) if (r.predictedCluster) triage[r.predictedCluster] += 1;
+  const worstWarning = Math.min(...blocks.map((b) => b.warningThresholdRatio));
+  const c = summary?.clusters;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Kpi icon={<Layers className="h-4 w-4" aria-hidden />} label="Okupansi yard" value={pct(ratio)} band={BAND(ratio)} meter={ratio}>
+      <Kpi
+        icon={<Layers className="h-4 w-4" aria-hidden />}
+        label="Okupansi yard"
+        value={pct(ratio)}
+        band={band(ratio, Number.isFinite(worstWarning) ? worstWarning : undefined)}
+        meter={ratio}
+      >
         <span className="tabular">{current} / {capacity} TEU</span>
       </Kpi>
-      <Kpi icon={<Package className="h-4 w-4" aria-hidden />} label="Kontainer di yard" value={String(totalContainers)}>
-        <span className="tabular">{rows.length} tampil di halaman ini</span>
+      <Kpi icon={<Package className="h-4 w-4" aria-hidden />} label="Kontainer aktif" value={summary ? String(summary.total) : '–'}>
+        di seluruh yard
       </Kpi>
-      <Kpi icon={<CheckCircle2 className="h-4 w-4" aria-hidden />} label="Cepat · sedang · lambat" value={`${triage.FAST} · ${triage.MEDIUM} · ${triage.SLOW}`}>
-        hasil triage pada halaman ini
+      <Kpi icon={<CheckCircle2 className="h-4 w-4" aria-hidden />} label="Cepat · sedang · lambat" value={c ? `${c.FAST} · ${c.MEDIUM} · ${c.SLOW}` : '–'}>
+        {c ? (
+          <>triage seluruh yard{c.tanpaLabel > 0 ? ` · ${c.tanpaLabel} belum berlabel` : ''}</>
+        ) : (
+          'memuat triage…'
+        )}
       </Kpi>
       <Kpi
         icon={<AlertTriangle className="h-4 w-4" aria-hidden />}

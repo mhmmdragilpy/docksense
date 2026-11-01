@@ -3,11 +3,31 @@ import { useQuery } from '@tanstack/react-query';
 import { MoveRight, X } from 'lucide-react';
 import { api, type ContainerRow } from '../lib/api';
 import { fmt1 } from '../lib/format';
-import { useBlocks } from '../lib/hooks';
+import { useBlocks, useContainer } from '../lib/hooks';
 import { BlockMap } from '../components/BlockMap';
 import { YardCanvas, YardLegend } from '../components/YardCanvas';
 import { RecommendationTable } from '../components/RecommendationTable';
 import { Badge, Button, Card, CLUSTER_BADGE, EmptyState, ErrorState, Loading } from '../components/ui';
+
+const TYPE_LABEL: Record<string, string> = {
+  DRY: 'Dry',
+  RFR: 'Reefer',
+  TNK: 'Tank',
+  'O/T': 'Open top',
+  OVD: 'Over-dimensional',
+  FLT: 'Flat rack',
+};
+
+const DOC_LABEL: Record<string, string> = {
+  SPPB: 'SPPB (PIB)',
+  BC23: 'BC 2.3 (pengeluaran)',
+  LAIN2: 'Dokumen lain',
+  BCF26: 'BCF 2.6',
+  PLP: 'PLP (penimbunan)',
+  LELANG: 'Barang lelang',
+  TMBLU: 'TMBLU',
+  NNMITA: 'NNMITA',
+};
 
 function DetailPanel({ c, rows, onClose }: { c: ContainerRow; rows: ContainerRow[]; onClose: () => void }) {
   const load = new Map<string, number>();
@@ -41,6 +61,21 @@ function DetailPanel({ c, rows, onClose }: { c: ContainerRow; rows: ContainerRow
         <div className="col-span-2"><dt className="text-text-secondary">Interval konformal 90%</dt><dd className="tabular text-text-primary">{fmt1(c.ciLowHours)} – {fmt1(c.ciHighHours)} jam</dd></div>
         <div className="col-span-2"><dt className="text-text-secondary">Slot</dt><dd className="text-text-primary">Blok {c.assignedBlockId ?? '—'} · bay {c.bay ?? '–'} · row {c.row ?? '–'} · tier {c.tier ?? '–'}</dd></div>
       </dl>
+      {/* Apa yang dimasukkan ke model. Tanpa ini angka prediksi hanya bisa dipercaya atau tidak. */}
+      <details className="rounded-md border border-border-subtle">
+        <summary className="cursor-pointer rounded px-2 py-2 text-xs font-semibold text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Dasar prediksi
+        </summary>
+        <dl className="grid grid-cols-2 gap-2 border-t border-border-subtle p-2 text-xs">
+          <div><dt className="text-text-secondary">Tipe</dt><dd className="text-text-primary">{c.ctrType ? TYPE_LABEL[c.ctrType] ?? c.ctrType : 'tidak tercatat'}</dd></div>
+          <div><dt className="text-text-secondary">Dokumen</dt><dd className="text-text-primary">{c.jobDelDoctype ? DOC_LABEL[c.jobDelDoctype] ?? c.jobDelDoctype : 'tidak tercatat'}</dd></div>
+          <div><dt className="text-text-secondary">Lead BAPLIE→ATB</dt><dd className="tabular text-text-primary">{c.leadBaplieAtbHours != null ? `${fmt1(c.leadBaplieAtbHours)} jam` : 'tidak tercatat'}</dd></div>
+          <div><dt className="text-text-secondary">Berat</dt><dd className="tabular text-text-primary">{fmt1(c.weightTon)} ton</dd></div>
+        </dl>
+        <p className="border-t border-border-subtle p-2 text-xs leading-relaxed text-text-secondary">
+          Model memakai tipe, dokumen, lead time, berat, ukuran, jam kedatangan, bulan, hari, dan blok. Data “tidak tercatat” berasal dari manifest lama yang belum membawa fitur tersebut.
+        </p>
+      </details>
       {alternatives.length > 0 && (
         <div>
           <p className="text-xs font-medium text-text-primary">Blok alternatif (paling longgar)</p>
@@ -78,7 +113,8 @@ export function Yard({ selectedId, onOpenContainer }: { selectedId?: string | nu
   const containerRes = containers.data;
   const block = blocks.data?.find((b) => b.blockId === blockId);
   const rows = containerRes?.data ?? [];
-  const selected = rows.find((rr) => rr.id === selectedId) ?? null;
+  const picked = useContainer(selectedId ?? null);
+  const selected = picked.data ?? rows.find((rr) => rr.id === selectedId) ?? null;
 
   return (
     <div className="space-y-4 md:space-y-5">

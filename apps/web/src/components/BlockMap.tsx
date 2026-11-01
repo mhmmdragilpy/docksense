@@ -1,8 +1,10 @@
-import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from 'recharts';
+import { lazy, Suspense } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2 } from 'lucide-react';
 import type { YardBlock } from '../lib/types';
-import { useOccupancyTrend } from '../lib/hooks';
-import { fmtTime, pct } from '../lib/format';
+import { pct } from '../lib/format';
+
+// recharts ~150 kB gzip: jangan masuk chunk awal.
+const Sparkline = lazy(() => import('./Sparkline'));
 
 const CARD = {
   CRITICAL: 'border-danger-border bg-danger-subtle',
@@ -13,36 +15,15 @@ const BAR = { CRITICAL: 'bg-danger-solid', WARNING: 'bg-warn-text', NORMAL: 'bg-
 const TEXT = { CRITICAL: 'text-danger-text', WARNING: 'text-warn-text', NORMAL: 'text-safe-text' } as const;
 const LABEL = { CRITICAL: 'Kritis', WARNING: 'Waspada', NORMAL: 'Aman' } as const;
 
-export function Sparkline() {
-  const trend = useOccupancyTrend();
-  if (trend.length < 2) {
-    return <p className="text-xs text-text-secondary">Tren 24 jam dikumpulkan tiap 10 menit dan butuh minimal 2 sampel. Sampel berikutnya muncul otomatis.</p>;
-  }
-  return (
-    <div className="h-16 w-full" role="img" aria-label={`Tren okupansi rata-rata yard, ${trend.length} sampel, terakhir ${pct(trend[trend.length - 1].pct / 100)}`}>
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={trend} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
-          <YAxis domain={[0, 100]} hide />
-          <Tooltip
-            formatter={(v) => [`${Number(v).toFixed(1)}%`, 'Okupansi']}
-            labelFormatter={(t) => fmtTime(Number(t))}
-            contentStyle={{ background: 'var(--color-bg-raised)', border: '1px solid var(--color-border-default)', fontSize: 12, color: 'var(--color-text-primary)' }}
-            itemStyle={{ color: 'var(--color-text-primary)' }}
-          />
-          <Area type="monotone" dataKey="pct" stroke="var(--color-accent-text)" fill="var(--color-accent-solid)" fillOpacity={0.25} strokeWidth={1.5} isAnimationActive={false} />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
 /** Peta blok: status (ikon + label + warna, bukan warna saja) dan tren okupansi. */
 export function BlockMap({ blocks, activeBlock, onSelect }: { blocks: YardBlock[]; activeBlock: string; onSelect: (id: string) => void }) {
   return (
     <>
       <div className="mb-4 rounded-md border border-border-subtle bg-bg-raised p-3">
         <p className="mb-1 text-xs font-medium text-text-secondary">Tren okupansi rata-rata (24 jam)</p>
-        <Sparkline />
+        <Suspense fallback={<p className="h-16 text-xs text-text-secondary">Memuat grafik tren…</p>}>
+          <Sparkline />
+        </Suspense>
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {blocks.map((b) => (
