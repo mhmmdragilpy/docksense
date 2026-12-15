@@ -70,6 +70,7 @@ services/ml-engine/artifacts/cache/
 Persiapan_Sidang TA/
 Proposal_Siap_Compile/
 Paper_IEEE/
+PROPOSAL_*_signed.pdf
 Presentasi_Bimbingan_*
 Presentasi_Diskusi_*
 *.pptx

@@ -1,6 +1,6 @@
 # @docksense/web
 
-Antarmuka operator Dock-Sense (React 19 + Vite + Tailwind + TanStack Query).
+Antarmuka operator Dock-Sense (React 19.3 + Vite 8.4 + Tailwind CSS v4 + WebGL 3D Three.js + TanStack Query).
 
 ## Menjalankan
 
@@ -47,13 +47,14 @@ bertanda `BAPLIE`. Kolom **Asal data** ada di tabel dan di CSV ekspor.
 ## Struktur
 
 ```
-src/App.tsx                 shell + router hash (dashboard | yard | alerts | analytics | reports)
-src/pages/                  Dashboard, Yard, Alerts, Analytics, Reports
-src/components/             TopBar, KpiStrip, BlockMap, YardCanvas, RecommendationTable,
-                            AlertPanel, ProjectionCard, IngestDialog, ModelCard, ui.tsx
+src/App.tsx                 shell + router hash (dashboard | workflow | yard | alerts | analytics | reports)
+src/pages/                  Dashboard, Workflow (Simulasi 3D), Yard, Alerts, Analytics, Reports
+src/components/             TopBar, KpiStrip, BlockMap, YardCanvas, RecommendationTable, DemoTourBar,
+                            CommandDemoModal, OverflowQueueCard, AlertPanel, ProjectionCard, IngestDialog, ModelCard, ui.tsx
 src/components/analytics/   ModelComparisonSection, KProtoMappingSection, LiveSimulatorSection,
                             EwsRehandlingSection
-src/components/three/       YardBlock3D, SimulatorYard3D, ContainerMesh3D, isoSpec.ts
+src/components/three/       YardBlock3D, BatchCompareYard3D, SimulatorYard3D, ContainerMesh3D,
+                            YardSceneShared, isoSpec.ts, textures.ts
 src/lib/                    api.ts, hooks.ts, router.ts, types.ts
 ```
 

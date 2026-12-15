@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="Dock-Sense Logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#090e18"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="88" height="88" rx="20" fill="url(#bg)" stroke="#2dd4bf" stroke-opacity="0.45" stroke-width="2.5"/>
+  <!-- Gantry frame -->
+  <path d="M22 72V28h52v44" fill="none" stroke="#94a3b8" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="18" y1="72" x2="78" y2="72" stroke="#94a3b8" stroke-opacity="0.4" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- RTG spreader cable -->
+  <line x1="48" y1="28" x2="48" y2="36" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round"/>
+  <rect x="38" y="36" width="20" height="3.5" rx="1.5" fill="#f59e0b"/>
+  <!-- ISO 668 stacked containers (3 zones: teal fast, amber med, crimson slow) -->
+  <rect x="29" y="43" width="38" height="8.5" rx="2.5" fill="url(#teal)"/>
+  <rect x="29" y="53.5" width="24" height="8" rx="2.5" fill="#f59e0b"/>
+  <rect x="55" y="53.5" width="12" height="8" rx="2.5" fill="#38bdf8"/>
+  <rect x="29" y="63.5" width="38" height="6.5" rx="2" fill="#f43f5e" fill-opacity="0.88"/>
+</svg>
