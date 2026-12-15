@@ -129,3 +129,74 @@ def test_kproto_report_consistency():
     row = next(s for s in report["k_search"] if s["k"] == report["best_k"])
     assert report["silhouette"] == row["silhouette"]
     assert row["min_cluster_pct"] >= 15.0
+
+
+def test_predict_includes_live_kproto_and_xgboost(client):
+    r = client.post("/predict/dwell-time", json={**VALID, "shipping_line": "MSKU"})
+    assert r.status_code == 200
+    b = r.json()
+    assert b["xgb_predicted_dwell_hours"] is not None and b["xgb_predicted_dwell_hours"] > 0
+    assert b["kproto_cluster_id"] in (0, 1, 2)
+    assert b["kproto_zone"] in ("FAST", "MEDIUM", "SLOW")
+    assert b["kproto_distance"] is not None and b["kproto_distance"] >= 0
+
+
+def test_predict_compare_endpoint(client):
+    r = client.post("/predict/compare", json={**VALID, "shipping_line": "CMAU"})
+    assert r.status_code == 200
+    b = r.json()
+    assert b["regression"]["lightgbm_median_h"] > 0
+    assert b["regression"]["xgboost_median_h"] > 0
+    assert b["kproto"]["cluster_id"] in (0, 1, 2)
+    assert len(b["kproto"]["distances"]) == 3
+    assert sum(1 for d in b["kproto"]["distances"] if d["selected"]) == 1
+    assert b["slot_recommendation"]["block_id"] != "UNASSIGNED"
+
+
+def test_recommend_clusters_uses_kproto(client):
+    r = client.post(
+        "/recommend/clusters",
+        json=[
+            {
+                "container_id": "KP-1",
+                "ctr_size": 40,
+                "gross_ton": 22.0,
+                "ctr_type": "DRY",
+                "job_del_doctype": "SPPB",
+                "lead_baplie_atb_h": 18.0,
+                "shipping_line": "MSKU",
+                "predicted_dwell_hours": 32.0,
+            }
+        ],
+    )
+    assert r.status_code == 200
+    items = r.json()
+    assert len(items) == 1
+    assert items[0]["cluster_id"] in (0, 1, 2)
+    assert items[0]["distance"] is not None and items[0]["distance"] >= 0
+    assert "K-Prototypes" in items[0]["rationale"]
+
+
+def test_predict_compare_handles_unseen_categories(client):
+    """Regresi: kategori di luar training XGBoost (mis. LAIN2/RFR/TNK) tidak boleh melempar 500."""
+    for extra in (
+        {"job_del_doctype": "LAIN2"},
+        {"ctr_type": "RFR", "job_del_doctype": "TMBLU"},
+        {"ctr_type": "TNK", "job_del_doctype": "BC23"},
+    ):
+        r = client.post("/predict/compare", json={**VALID, **extra})
+        assert r.status_code == 200
+        b = r.json()
+        assert b["regression"]["xgboost_median_h"] > 0
+        assert b["kproto"]["cluster_id"] in (0, 1, 2)
+
+
+def test_evaluation_summary_endpoint(client):
+    r = client.get("/evaluation/summary")
+    assert r.status_code == 200
+    b = r.json()
+    assert b["model_comparison"] is not None
+    assert "pre_arrival_strict" in b["model_comparison"]["variants"]
+    assert b["kproto"] is not None and len(b["kproto"]["clusters"]) == 3
+    assert b["ews"] is not None
+    assert b["rehandling"] is not None and len(b["rehandling"]["scenarios"]) >= 3

@@ -4,7 +4,7 @@
  */
 
 const ML_URL = process.env.ML_ENGINE_URL ?? 'http://127.0.0.1:8000';
-const TIMEOUT_MS = Number(process.env.ML_ENGINE_TIMEOUT_MS ?? 15_000);
+const TIMEOUT_MS = Number(process.env.ML_ENGINE_TIMEOUT_MS ?? 45_000);
 const MAX_BATCH = 5000;
 
 export interface DwellInput {
@@ -18,6 +18,7 @@ export interface DwellInput {
   arrival_month?: number;
   arrival_dow?: number;
   yard_block?: string;
+  shipping_line?: string;
   discharge_hours?: number | null;
 }
 
@@ -34,6 +35,12 @@ export interface DwellPrediction {
   risk: 'LOW' | 'MEDIUM' | 'HIGH';
   recommended_block: string;
   rationale: string;
+  xgb_predicted_dwell_hours?: number | null;
+  lgb_median_dwell_hours?: number | null;
+  kproto_cluster_id?: number | null;
+  kproto_zone?: 'FAST' | 'MEDIUM' | 'SLOW' | null;
+  kproto_recommended_block?: string | null;
+  kproto_distance?: number | null;
   timestamp: string;
 }
 
@@ -82,6 +89,18 @@ export async function health(): Promise<{ status: string; variant: string }> {
 
 export async function modelInfo(): Promise<Record<string, unknown>> {
   return call('/model-info', { method: 'GET' });
+}
+
+export async function evaluationSummary(): Promise<Record<string, unknown>> {
+  return call('/evaluation/summary', { method: 'GET' });
+}
+
+export async function comparePredict(container: DwellInput): Promise<Record<string, unknown>> {
+  return call('/predict/compare', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(container),
+  });
 }
 
 export async function predictDwell(container: DwellInput): Promise<DwellPrediction> {

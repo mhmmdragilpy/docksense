@@ -5,13 +5,16 @@ import { api, downloadCsv, type ContainerRow } from '../lib/api';
 import { day, pct } from '../lib/format';
 import { useAlerts, useBlocks, useMlHealth } from '../lib/hooks';
 import { RecommendationTable } from '../components/RecommendationTable';
-import { Badge, Button, Card, ConfirmDialog, ErrorState, Loading } from '../components/ui';
+import { Badge, Button, Card, ConfirmDialog, ErrorState, FIELD_CLASS, Loading } from '../components/ui';
 
 const ALERT_COLUMNS = [
   { key: 'id', label: 'ID' },
   { key: 'blockId', label: 'Blok' },
+  { key: 'detectionMode', label: 'Mode' },
   { key: 'severity', label: 'Tingkat' },
   { key: 'currentOccupancyRatio', label: 'Okupansi' },
+  { key: 'projectedOccupancyRatio', label: 'Okupansi proyeksi' },
+  { key: 'projectionHorizonHours', label: 'Horizon (jam)' },
   { key: 'message', label: 'Pesan' },
   { key: 'triggeredAt', label: 'Muncul' },
   { key: 'resolvedAt', label: 'Selesai' },
@@ -104,7 +107,7 @@ export function Reports() {
         ) : (
           <dl className="grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
             <div><dt className="text-text-secondary">Okupansi yard</dt><dd className="tabular mt-0.5 text-xl font-semibold text-text-primary">{pct(capacity ? current / capacity : 0)}</dd></div>
-            <div><dt className="text-text-secondary">TEU terpakai</dt><dd className="tabular mt-0.5 text-xl font-semibold text-text-primary">{current} / {capacity}</dd></div>
+            <div><dt className="text-text-secondary">TEU terpakai</dt><dd className="tabular mt-0.5 text-xl font-semibold text-text-primary">{current.toLocaleString('id-ID')} / {capacity.toLocaleString('id-ID')}</dd></div>
             <div><dt className="text-text-secondary">Peringatan aktif</dt><dd className="tabular mt-0.5 text-xl font-semibold text-text-primary">{(alerts.data ?? []).length}</dd></div>
             <div><dt className="text-text-secondary">Peringatan 24 jam</dt><dd className="tabular mt-0.5 text-xl font-semibold text-text-primary">{in24h.length}</dd></div>
           </dl>
@@ -168,7 +171,7 @@ export function Reports() {
                 id="target-block"
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
-                className="min-h-9 rounded-md border border-border-default bg-bg-raised px-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={FIELD_CLASS}
               >
                 <option value="">Pilih blok…</option>
                 {(blocks.data ?? []).map((b) => (

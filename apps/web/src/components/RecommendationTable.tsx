@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
-import { CLUSTERS, downloadCsv, type Cluster, type ContainerRow } from '../lib/api';
+import { CLUSTERS, downloadCsv, resolveCompanyName, type Cluster, type ContainerRow } from '../lib/api';
 import { day, fmt1 } from '../lib/format';
-import { Badge, Button, CLUSTER_BADGE, EmptyState, ErrorState, Loading } from './ui';
+import { Badge, Button, CLUSTER_BADGE, EmptyState, ErrorState, FIELD_CLASS, TableSkeleton } from './ui';
 
 const COLUMNS = [
   { key: 'containerNumber', label: 'Kontainer' },
+  { key: 'shippingLine', label: 'Perusahaan' },
   { key: 'size', label: 'Ukuran (ft)' },
   { key: 'predictedCluster', label: 'Klaster' },
   { key: 'predictedDwellHours', label: 'Median (jam)' },
@@ -20,9 +21,6 @@ const COLUMNS = [
 ];
 
 const RISK_TONE = { LOW: 'safe', MEDIUM: 'warn', HIGH: 'danger' } as const;
-
-const field =
-  'min-h-9 rounded-md border border-border-default bg-bg-raised px-2 text-sm text-text-primary placeholder:text-text-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 export function RecommendationTable({ rows, isLoading, error, onRetry, selectedId, onSelect, page, onPage, selectable, selected, onSelectedChange }: {
   rows: ContainerRow[];
@@ -43,11 +41,14 @@ export function RecommendationTable({ rows, isLoading, error, onRetry, selectedI
 
   const shown = useMemo(
     () =>
-      rows.filter(
-        (r) =>
-          (!cluster || r.predictedCluster === cluster) &&
-          (!q || r.containerNumber.toUpperCase().includes(q.toUpperCase())),
-      ),
+      rows.filter((r) => {
+        if (cluster && r.predictedCluster !== cluster) return false;
+        if (!q) return true;
+        const needle = q.toUpperCase();
+        const code = (r.shippingLine ?? r.containerNumber.slice(0, 4)).toUpperCase();
+        const coName = resolveCompanyName(code, r.containerNumber).toUpperCase();
+        return r.containerNumber.toUpperCase().includes(needle) || code.includes(needle) || coName.includes(needle);
+      }),
     [rows, cluster, q],
   );
 
@@ -74,13 +75,13 @@ export function RecommendationTable({ rows, isLoading, error, onRetry, selectedI
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="MSKU1234567"
-            className={field}
+            placeholder="Cari BIC / perusahaan…"
+            className={`${FIELD_CLASS} w-48 font-mono placeholder:font-sans`}
           />
         </label>
         <label className="flex items-center gap-1.5 text-xs text-text-secondary">
           Klaster
-          <select value={cluster} onChange={(e) => setCluster(e.target.value as Cluster | '')} className={field}>
+          <select value={cluster} onChange={(e) => setCluster(e.target.value as Cluster | '')} className={FIELD_CLASS}>
             <option value="">Semua</option>
             {CLUSTERS.map((c) => (
               <option key={c} value={c}>{CLUSTER_BADGE[c].label}</option>
@@ -93,7 +94,11 @@ export function RecommendationTable({ rows, isLoading, error, onRetry, selectedI
         <span role="status" className="text-xs text-text-secondary">
           {page ? `${page.offset + 1}–${page.offset + rows.length} dari ${page.total}` : `${shown.length} dari ${rows.length}`} kontainer
         </span>
-        {selectable && <span className="text-xs font-semibold text-warn-text">{sel.size} dipilih</span>}
+        {selectable && (
+          <span className={`text-xs ${sel.size > 0 ? 'font-semibold text-accent-text' : 'text-text-muted'}`}>
+            {sel.size} dipilih
+          </span>
+        )}
         <Button
           className="ml-auto"
           onClick={() => downloadCsv(`rekomendasi-${day()}.csv`, COLUMNS, shown as unknown as Array<Record<string, unknown>>)}
@@ -105,7 +110,7 @@ export function RecommendationTable({ rows, isLoading, error, onRetry, selectedI
       </div>
 
       {isLoading ? (
-        <Loading label="Memuat daftar kontainer…" />
+        <TableSkeleton rows={6} />
       ) : error ? (
         <ErrorState error={error} onRetry={onRetry} />
       ) : shown.length === 0 ? (
@@ -137,7 +142,11 @@ export function RecommendationTable({ rows, isLoading, error, onRetry, selectedI
                     </div>
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       {c && <Badge tone={c.tone}>{c.label}</Badge>}
-                      {r.riskLevel && <Badge tone={RISK_TONE[r.riskLevel]}>Risiko {r.riskLevel.toLowerCase()}</Badge>}
+                      {r.riskLevel && (
+                        <Badge tone={RISK_TONE[r.riskLevel]}>
+                          {r.riskLevel === 'LOW' ? 'Risiko rendah' : r.riskLevel === 'MEDIUM' ? 'Risiko sedang' : 'Risiko tinggi'}
+                        </Badge>
+                      )}
                       {r.origin === 'SIMULASI' && <Badge tone="warn">SIMULASI</Badge>}
                       <span className="text-xs text-text-secondary">
                         Blok {r.assignedBlockId ?? '—'} · {r.size} ft · interval {fmt1(r.ciLowHours)}–{fmt1(r.ciHighHours)} jam
@@ -178,7 +187,7 @@ export function RecommendationTable({ rows, isLoading, error, onRetry, selectedI
                       />
                     </th>
                   )}
-                  <th scope="col" className="p-2 font-medium">Kontainer</th>
+                  <th scope="col" className="p-2 font-medium">Kontainer &amp; Perusahaan</th>
                   <th scope="col" className="p-2 text-right font-medium">Median (jam)</th>
                   <th scope="col" className="p-2 font-medium">Klaster</th>
                   <th scope="col" className="p-2 text-right font-medium">Interval 90%</th>
@@ -190,11 +199,11 @@ export function RecommendationTable({ rows, isLoading, error, onRetry, selectedI
                 {sorted.map((r) => {
                   const c = r.predictedCluster ? CLUSTER_BADGE[r.predictedCluster] : null;
                   return (
-                    <tr
-                      key={r.id}
-                      onClick={() => onSelect?.(r)}
-                      className={`border-t border-border-subtle ${onSelect ? 'cursor-pointer hover:bg-bg-raised' : ''} ${selectedId === r.id ? 'bg-bg-raised' : ''}`}
-                    >
+                      <tr
+                        key={r.id}
+                        onClick={() => onSelect?.(r)}
+                        className={`border-t border-border-subtle ${onSelect ? 'cursor-pointer hover:bg-bg-hover' : ''} ${selectedId === r.id ? 'bg-accent-subtle/60' : ''}`}
+                      >
                       {selectable && (
                         <td className="p-2" onClick={(e) => e.stopPropagation()}>
                           <input
@@ -206,7 +215,12 @@ export function RecommendationTable({ rows, isLoading, error, onRetry, selectedI
                           />
                         </td>
                       )}
-                      <th scope="row" className="p-2 text-left font-mono text-xs font-normal text-text-primary">{r.containerNumber}</th>
+                      <th scope="row" className="p-2 text-left text-xs font-normal text-text-primary">
+                        <span className="font-mono font-semibold">{r.containerNumber}</span>
+                        <span className="block text-[11px] text-text-secondary">
+                          {resolveCompanyName(r.shippingLine, r.containerNumber)} ({(r.shippingLine ?? r.containerNumber.slice(0, 4)).toUpperCase()})
+                        </span>
+                      </th>
                       <td className="p-2 text-right">
                         <span className="tabular font-semibold text-text-primary">{fmt1(r.predictedDwellHours)}</span>
                         <span

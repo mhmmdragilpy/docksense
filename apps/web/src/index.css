@@ -1,122 +1,200 @@
 @import "tailwindcss";
 
 /*
- * Design system DockSense — Minimalism & Swiss (ops dashboard, gelap).
- * Keputusan awal dari ui-ux-pro-max; token & kontras diverifikasi dengan better-colors.
- * Dua tier: primitif bernama hue-step, semantik bernama peran. Komponen hanya memakai tier semantik.
- * ponytail: token di sini; pindah ke design-system/docksense/MASTER.md kalau dipakai lintas app.
+ * Design system DockSense — Maritime Control Room (Operate Mode, gelap).
+ * Disintesis dari ui-ux-pro-max + impeccable (Operate & Craft Floor) + interface-design + ui-craft-dense-dashboard.
+ * Dua tier: primitif bernama hue-step OKLCH, semantik bernama peran. Komponen hanya memakai tier semantik.
  */
 @theme {
   /* ---------- Tier 1: primitif ---------- */
-  /* netral (biru-keabu, hue 255) */
+  /* netral (maritime slate hue 255 — satu hue konsisten, hanya lightness yang bertingkat) */
   --color-neutral-0: oklch(0.97 0.005 255);
-  --color-neutral-300: oklch(0.86 0.02 255);
-  --color-neutral-400: oklch(0.76 0.03 255);
-  --color-neutral-500: oklch(0.60 0.03 255);
-  --color-neutral-600: oklch(0.44 0.03 255);
-  --color-neutral-650: oklch(0.38 0.03 255);
-  --color-neutral-700: oklch(0.30 0.03 255);
-  --color-neutral-750: oklch(0.255 0.025 255);
-  --color-neutral-800: oklch(0.235 0.025 255);
-  --color-neutral-900: oklch(0.20 0.02 255);
-  --color-neutral-950: oklch(0.145 0.015 255);
-  /* aksen (biru) */
-  --color-blue-300: oklch(0.82 0.10 255);
+  --color-neutral-200: oklch(0.89 0.014 255);
+  --color-neutral-300: oklch(0.82 0.020 255);
+  --color-neutral-400: oklch(0.75 0.024 255);
+  --color-neutral-500: oklch(0.62 0.022 255);
+  --color-neutral-600: oklch(0.46 0.024 255);
+  --color-neutral-650: oklch(0.36 0.024 255);
+  --color-neutral-700: oklch(0.285 0.024 255);
+  --color-neutral-750: oklch(0.245 0.022 255);
+  --color-neutral-800: oklch(0.205 0.020 255);
+  --color-neutral-900: oklch(0.165 0.017 255);
+  --color-neutral-950: oklch(0.132 0.014 255);
+
+  /* aksen (maritime cobalt — satu aksen utama untuk aksi primer & fokus aktif) */
+  --color-blue-300: oklch(0.82 0.11 252);
   --color-blue-400: oklch(0.72 0.16 250);
-  --color-blue-500: oklch(0.60 0.20 255);
-  --color-blue-600: oklch(0.545 0.195 255);
-  --color-blue-700: oklch(0.44 0.16 255);
-  --color-blue-950: oklch(0.26 0.09 255);
-  /* status */
-  --color-red-300: oklch(0.80 0.12 25);
-  --color-red-400: oklch(0.70 0.19 25);
-  --color-red-500: oklch(0.62 0.22 25);
-  --color-red-900: oklch(0.30 0.10 25);
-  --color-red-950: oklch(0.22 0.07 25);
-  --color-amber-50: oklch(0.95 0.04 85);
-  --color-amber-300: oklch(0.88 0.12 85);
-  --color-amber-400: oklch(0.80 0.16 85);
-  --color-amber-900: oklch(0.32 0.08 85);
-  --color-amber-950: oklch(0.23 0.05 85);
-  --color-green-300: oklch(0.86 0.10 150);
-  --color-green-400: oklch(0.78 0.15 150);
-  --color-green-600: oklch(0.58 0.15 150);
-  --color-green-950: oklch(0.24 0.06 150);
-  --color-violet-300: oklch(0.85 0.09 300);
-  --color-violet-950: oklch(0.26 0.07 300);
+  --color-blue-500: oklch(0.61 0.19 254);
+  --color-blue-600: oklch(0.55 0.185 255);
+  --color-blue-700: oklch(0.43 0.145 255);
+  --color-blue-950: oklch(0.24 0.075 255);
+
+  /* status (desaturasi terukur untuk layar konsol 8 jam, kontras tinggi di atas bg gelap) */
+  --color-red-300: oklch(0.81 0.12 24);
+  --color-red-400: oklch(0.70 0.18 24);
+  --color-red-500: oklch(0.61 0.20 25);
+  --color-red-900: oklch(0.33 0.10 25);
+  --color-red-950: oklch(0.22 0.065 25);
+
+  --color-amber-50: oklch(0.95 0.04 82);
+  --color-amber-300: oklch(0.86 0.12 82);
+  --color-amber-400: oklch(0.78 0.15 82);
+  --color-amber-900: oklch(0.34 0.08 82);
+  --color-amber-950: oklch(0.23 0.05 82);
+
+  --color-green-300: oklch(0.85 0.105 152);
+  --color-green-400: oklch(0.76 0.145 152);
+  --color-green-600: oklch(0.54 0.135 152);
+  --color-green-950: oklch(0.22 0.055 152);
+
+  --color-violet-300: oklch(0.84 0.095 298);
+  --color-violet-900: oklch(0.34 0.08 298);
+  --color-violet-950: oklch(0.24 0.06 298);
 
   /* ---------- Tier 2: semantik ---------- */
-  /* permukaan */
+  /* tangga elevasi permukaan (sunken < page < surface < raised < hover) */
+  --color-bg-sunken: var(--color-neutral-950);
   --color-bg-page: var(--color-neutral-900);
-  --color-bg-surface: var(--color-neutral-750);
-  --color-bg-raised: var(--color-neutral-800);
-  --color-bg-sunken: var(--color-neutral-700);
-  --color-bg-overlay: oklch(0.145 0.015 255 / 0.72);
-  /* teks (kontras terukur di atas bg-surface: primary 14.5:1, secondary 7.4:1) */
+  --color-bg-surface: var(--color-neutral-800);
+  --color-bg-raised: var(--color-neutral-750);
+  --color-bg-hover: var(--color-neutral-700);
+  --color-bg-overlay: oklch(0.11 0.015 255 / 0.78);
+
+  /* teks 4 tingkat (kontras terukur di atas bg-surface: primary >14:1, secondary >7.5:1, muted >5.0:1) */
   --color-text-primary: var(--color-neutral-0);
-  --color-text-secondary: var(--color-neutral-400);
-  --color-text-on-accent: oklch(1 0 0);
-  /* garis */
-  --color-border-subtle: var(--color-neutral-700);
-  --color-border-default: var(--color-neutral-650);
-  --color-border-strong: var(--color-neutral-500);
+  --color-text-secondary: var(--color-neutral-300);
+  --color-text-muted: var(--color-neutral-500);
+  --color-text-on-accent: oklch(0.99 0.004 255);
+
+  /* garis (translucent hairline — lolos squint test, tegas saat dibutuhkan) */
+  --color-border-subtle: oklch(0.97 0.005 255 / 0.08);
+  --color-border-default: oklch(0.97 0.005 255 / 0.15);
+  --color-border-strong: oklch(0.97 0.005 255 / 0.27);
   --color-ring: var(--color-blue-400);
-  /* aksen — tepat satu aksi utama per layar */
+
+  /* aksen — aksi utama, tab aktif, dan penanda sorotan */
   --color-accent-subtle: var(--color-blue-950);
   --color-accent-border: var(--color-blue-700);
   --color-accent-solid: var(--color-blue-600);
   --color-accent-solid-hover: var(--color-blue-500);
   --color-accent-text: var(--color-blue-300);
-  /* status: kritis */
+
+  /* status: kritis / overflow */
   --color-danger-subtle: var(--color-red-950);
   --color-danger-border: var(--color-red-900);
   --color-danger-solid: var(--color-red-500);
   --color-danger-text: var(--color-red-300);
+
   /* status: waspada */
   --color-warn-subtle: var(--color-amber-950);
   --color-warn-border: var(--color-amber-900);
   --color-warn-text: var(--color-amber-300);
+
   /* status: aman */
   --color-safe-subtle: var(--color-green-950);
   --color-safe-border: var(--color-green-600);
   --color-safe-text: var(--color-green-300);
 
-  /* tipografi: satu keluarga UI + mono untuk angka/ID yang tidak boleh goyang */
+  /* tipografi: satu keluarga sans konsisten + mono untuk ID BIC, timestamp, angka */
   --font-sans: "Fira Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Fira Code", ui-monospace, "SFMono-Regular", monospace;
 
-  /* gerak */
-  --ease-out-soft: cubic-bezier(0.2, 0, 0, 1);
+  /* gerak — kurva ease-out cepat & responsif untuk UI operator */
+  --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
 
-  /* tinggi chrome sticky — dipakai scroll-padding (2.4.11) */
-  --spacing-chrome: 3.5rem;
+  /* tinggi chrome sticky — dipakai scroll-padding (WCAG 2.4.11) */
+  --spacing-chrome: 3.75rem;
 }
 
 @layer base {
   html {
-    /* kontrol yang difokus tidak boleh mendarat di bawah TopBar yang sticky */
     scroll-padding-block-start: var(--spacing-chrome);
+    color-scheme: dark;
+    overflow-x: clip;
   }
+
   body {
     @apply bg-bg-page font-sans text-text-primary antialiased;
     margin: 0;
+    caret-color: var(--color-blue-400);
+    overflow-x: clip;
   }
-  /* angka yang berubah (KPI, tabel) memakai lebar digit tetap */
+
+  ::selection {
+    background-color: oklch(0.55 0.185 255 / 0.38);
+    color: var(--color-text-primary);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* scrollbar halus selaras palet konsol gelap */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: oklch(0.97 0.005 255 / 0.16) transparent;
+  }
+
+  /* angka dinamis (KPI, tabel, timer) memakai lebar digit tetap */
   .tabular,
   table {
     font-variant-numeric: tabular-nums;
   }
-  /* transisi hanya untuk properti yang berubah; gerak opt-in */
+
+  /* kode BIC, ID slot, timestamp memakai angka tetap + nol bergaris agar O dan 0 tak tertukar */
+  .font-mono {
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+
+  /* transisi eksplisit (tanpa transition-all); gerak opt-in sesuai preferensi OS */
   @media (prefers-reduced-motion: no-preference) {
     a,
     button,
-    summary {
-      transition-property: background-color, border-color, color, opacity, scale;
+    summary,
+    select,
+    input {
+      transition-property: background-color, border-color, color, opacity, transform, box-shadow;
       transition-duration: 150ms;
       transition-timing-function: var(--ease-out-soft);
     }
+
     button:not(:disabled):active {
-      scale: 0.96;
+      transform: scale(0.97);
+    }
+
+    @keyframes ds-shimmer {
+      0%,
+      100% {
+        opacity: 0.48;
+      }
+      50% {
+        opacity: 0.85;
+      }
+    }
+
+    .ds-skeleton {
+      animation: ds-shimmer 1.5s var(--ease-out-soft) infinite;
+    }
+
+    @keyframes ds-dialog-in {
+      from {
+        opacity: 0;
+        transform: scale(0.97) translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    dialog[open] {
+      animation: ds-dialog-in 170ms var(--ease-out-soft);
     }
   }
 }

@@ -19,7 +19,8 @@ npm run dev:web            # http://127.0.0.1:3000
 | 2 | Masukkan manifest kedatangan | Dashboard → tombol **Masukkan manifest kedatangan** | berkas JSON (BAPLIE) atau tombol **Demo**; hasil demo diberi badge **SIMULASI** dan tabel langsung diperbarui |
 | 3 | Tentukan slot | `#/yard` | peta blok → pilih blok → klik tumpukan (atau fokus grid + panah + Enter) → panel detail: klaster, q25–q90, interval konformal, slot, blok alternatif |
 | 4 | Cari kontainer **Lambat** | `#/yard` atau Dashboard | filter Klaster = `Lambat (SLOW)`; jumlah cocok dengan KPI; blok penyangga paling longgar muncul sebagai alternatif |
-| 5 | Periksa okupansi (peringatan dini) | `#/alerts` | tombol **Periksa okupansi sekarang** → dialog konfirmasi → ringkasan "x baru, y ditutup otomatis"; tidak ada duplikat per blok |
+| 5 | Periksa okupansi (peringatan dini) | `#/alerts` | tombol **Periksa okupansi sekarang** → dialog konfirmasi → ringkasan "x baru, y ditutup otomatis"; kartu pratinjau proyeksi *read-only* H jam ke depan |
+| 5b | Analitik ML & simulator 3D | `#/analytics` | komparasi LightGBM vs XGBoost, profil klaster K-Prototypes, simulator live Digital Twin 3D ISO 668, Confusion Matrix EWS, dan benchmarking DES *re-handling* |
 | 6 | Tangani peringatan | `#/alerts` | **Selesai** per peringatan, atau **Selesaikan semua** (wajib konfirmasi). Blok yang kembali aman ditutup otomatis oleh job EWS |
 | 7 | Serahkan bukti shift | `#/reports` | **Ringkasan shift**, **Kontainer + rekomendasi**, **Riwayat peringatan** — CSV terunduh dengan header (seluruh kontainer, bukan hanya halaman aktif) |
 | 7b | Pindahkan kontainer | `#/reports` → *Ganti blok terpilih* | centang kontainer → pilih **Blok tujuan** → **Pindahkan** → konfirmasi; berhasil = kontainer pindah blok dan slot lama dikosongkan |
@@ -32,9 +33,9 @@ npm run dev:web            # http://127.0.0.1:3000
 | `GET /api/yard/blocks` | okupansi + `maxBays/maxRows/maxTiers` → `YardCanvas` |
 | `GET /api/containers?block=&cluster=&offset=&limit=` | tabel rekomendasi + kolom `origin` (respons `{total,count,offset,data}`) |
 | `POST /api/containers/reassign` | *Laporan → Ganti blok terpilih* (409 bila kapasitas kurang) |
-| `GET /api/alerts`, `POST /api/alerts/run-ews`, `PATCH /api/alerts/:id/resolve` | halaman Peringatan |
+| `GET /api/alerts`, `GET /api/alerts/projection`, `POST /api/alerts/run-ews`, `PATCH /api/alerts/:id/resolve` | halaman Peringatan (reaktif + pratinjau proyeksi read-only) |
 | `GET /api/alerts/history?limit=` | riwayat peringatan + CSV |
-| `GET /api/ml/health`, `GET /api/ml/model-info` | status ML + `ModelCard` (MAE, ρ, konformal, cakupan, kproto) |
+| `GET /api/ml/health`, `GET /api/ml/model-info`, `GET /api/ml/evaluation`, `POST /api/ml/compare` | status ML, `ModelCard`, Analitik ML, dan Simulator Live 3D |
 | `POST /api/containers/batch` | unggah manifest (BAPLIE JSON atau demo) |
 
 ### Penanda SIMULASI
@@ -46,11 +47,14 @@ bertanda `BAPLIE`. Kolom **Asal data** ada di tabel dan di CSV ekspor.
 ## Struktur
 
 ```
-src/App.tsx            shell + router hash (dashboard | yard | alerts | reports, 30 baris)
-src/pages/             Dashboard, Yard, Alerts, Reports
-src/components/        TopBar, KpiStrip, BlockMap, YardCanvas, RecommendationTable,
-                       AlertPanel, IngestDialog, ModelCard, ui.tsx
-src/lib/               api.ts, hooks.ts, router.ts, types.ts
+src/App.tsx                 shell + router hash (dashboard | yard | alerts | analytics | reports)
+src/pages/                  Dashboard, Yard, Alerts, Analytics, Reports
+src/components/             TopBar, KpiStrip, BlockMap, YardCanvas, RecommendationTable,
+                            AlertPanel, ProjectionCard, IngestDialog, ModelCard, ui.tsx
+src/components/analytics/   ModelComparisonSection, KProtoMappingSection, LiveSimulatorSection,
+                            EwsRehandlingSection
+src/components/three/       YardBlock3D, SimulatorYard3D, ContainerMesh3D, isoSpec.ts
+src/lib/                    api.ts, hooks.ts, router.ts, types.ts
 ```
 
 Aturan desain & verifikasi: `docs/UI-GUIDELINES.md`.

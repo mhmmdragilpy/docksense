@@ -1,92 +1,168 @@
-import { AlertTriangle, CheckCircle2, Layers, Package } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, CheckCircle2, Layers, Package } from 'lucide-react';
 import type { YardBlock, YardSummary } from '../lib/types';
 import { pct } from '../lib/format';
+import { Badge, ThresholdMeter } from './ui';
 
-/** Batas warna okupansi setiap blok: ambangnya berasal dari server (warningThresholdRatio), bukan angka UI. */
-const band = (ratio: number, warn: number | undefined) =>
-  (warn != null && ratio >= warn + 0.1 ? 'danger' : warn != null && ratio >= warn ? 'warn' : 'safe') as 'danger' | 'warn' | 'safe';
-
-function Kpi({ icon, label, value, band: b, meter, done, children }: {
+function KpiTile({
+  icon,
+  label,
+  value,
+  href,
+  accentStatus,
+  footer,
+  children,
+}: {
   icon: React.ReactNode;
   label: string;
   value: string;
-  band?: 'danger' | 'warn' | 'safe';
-  meter?: number;
-  done?: boolean;
+  href: string;
+  accentStatus?: 'safe' | 'warn' | 'danger';
+  footer?: React.ReactNode;
   children?: React.ReactNode;
 }) {
-  const bar = { danger: 'bg-danger-solid', warn: 'bg-warn-text', safe: 'bg-safe-text' } as const;
+  const statusRing =
+    accentStatus === 'danger'
+      ? 'border-danger-border/80 bg-danger-subtle/35 hover:border-danger-border'
+      : accentStatus === 'warn'
+        ? 'border-warn-border/80 bg-warn-subtle/30 hover:border-warn-border'
+        : 'border-border-subtle bg-bg-surface hover:border-border-strong';
+
   return (
-    <div className="rounded-lg border border-border-subtle bg-bg-surface p-4">
-      <p className="flex items-center gap-2 text-xs text-text-secondary">
-        {icon}
-        {label}
-      </p>
-      <p className="tabular mt-1 text-2xl font-semibold text-text-primary">{value}</p>
-      {meter != null && b && (
-        // Warna tidak sendirian: angka batas ikut tampil di bawah.
-        <div
-          role="progressbar"
-          aria-label={label}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(meter * 100)}
-          className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-bg-sunken"
-        >
-          <div className={`h-full rounded-full ${bar[b]}`} style={{ width: `${Math.min(100, meter * 100)}%` }} />
+    <a
+      href={href}
+      className={`group flex flex-col justify-between rounded-xl border p-4 shadow-[0_1px_0_0_oklch(0.97_0.005_255/0.04)_inset] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${statusRing}`}
+    >
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
+            {icon}
+            {label}
+          </span>
+          <ArrowUpRight
+            className="h-3.5 w-3.5 text-text-muted opacity-60 group-hover:text-accent-text group-hover:opacity-100"
+            aria-hidden
+          />
         </div>
-      )}
-      {children && <div className="mt-1 text-xs text-text-secondary">{children}</div>}
-      {done && (
-        <p className="mt-1 flex items-center gap-1 text-xs text-safe-text">
-          <CheckCircle2 className="h-3 w-3" aria-hidden /> Semua blok dalam batas aman
-        </p>
-      )}
-    </div>
+        <p className="tabular mt-2 text-2xl font-semibold tracking-[-0.02em] text-text-primary">{value}</p>
+        {children}
+      </div>
+      {footer && <div className="mt-2.5 text-xs text-text-secondary">{footer}</div>}
+    </a>
   );
 }
 
-/** 4 KPI: okupansi yard, kontainer aktif, triage seluruh yard, peringatan aktif. */
-export function KpiStrip({ blocks, summary, alertCount }: {
+/** 4 KPI operasional interaktif: klik tiap kartu langsung lompat ke modul detailnya. */
+export function KpiStrip({
+  blocks,
+  summary,
+  alertCount,
+  queuedCount = 0,
+}: {
   blocks: YardBlock[];
   summary: YardSummary | undefined;
   alertCount: number;
+  queuedCount?: number;
 }) {
   const current = blocks.reduce((s, b) => s + b.currentTeu, 0);
   const capacity = blocks.reduce((s, b) => s + b.capacityTeu, 0);
   const ratio = capacity ? current / capacity : 0;
-  const worstWarning = Math.min(...blocks.map((b) => b.warningThresholdRatio));
+  const worstWarning = blocks.length > 0 ? Math.min(...blocks.map((b) => b.warningThresholdRatio)) : 0.75;
+  const hasOverflow = queuedCount > 0 || blocks.some((b) => b.status === 'OVERFLOW');
+  const occStatus: 'safe' | 'warn' | 'danger' =
+    hasOverflow || ratio >= 0.85 ? 'danger' : ratio >= worstWarning ? 'warn' : 'safe';
+
   const c = summary?.clusters;
+  const cTotal = c ? c.FAST + c.MEDIUM + c.SLOW : 0;
+  const fastPct = cTotal ? (c!.FAST / cTotal) * 100 : 0;
+  const medPct = cTotal ? (c!.MEDIUM / cTotal) * 100 : 0;
+  const slowPct = cTotal ? (c!.SLOW / cTotal) * 100 : 0;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Kpi
-        icon={<Layers className="h-4 w-4" aria-hidden />}
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <KpiTile
+        href="#/yard"
+        icon={<Layers className="h-3.5 w-3.5 text-accent-text" aria-hidden />}
         label="Okupansi yard"
         value={pct(ratio)}
-        band={band(ratio, Number.isFinite(worstWarning) ? worstWarning : undefined)}
-        meter={ratio}
+        accentStatus={occStatus === 'safe' ? undefined : occStatus}
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <span className="font-mono text-[11px] text-text-secondary">
+              {current.toLocaleString('id-ID')} / {capacity.toLocaleString('id-ID')} TEU
+            </span>
+            {queuedCount > 0 && <Badge tone="danger">+{queuedCount} antre</Badge>}
+          </div>
+        }
       >
-        <span className="tabular">{current} / {capacity} TEU</span>
-      </Kpi>
-      <Kpi icon={<Package className="h-4 w-4" aria-hidden />} label="Kontainer aktif" value={summary ? String(summary.total) : '–'}>
-        di seluruh yard
-      </Kpi>
-      <Kpi icon={<CheckCircle2 className="h-4 w-4" aria-hidden />} label="Cepat · sedang · lambat" value={c ? `${c.FAST} · ${c.MEDIUM} · ${c.SLOW}` : '–'}>
-        {c ? (
-          <>triage seluruh yard{c.tanpaLabel > 0 ? ` · ${c.tanpaLabel} belum berlabel` : ''}</>
-        ) : (
-          'memuat triage…'
+        <div className="mt-3">
+          <ThresholdMeter ratio={ratio} warnAt={worstWarning} critAt={0.85} label="Okupansi total yard" />
+        </div>
+      </KpiTile>
+
+      <KpiTile
+        href="#/yard"
+        icon={<Package className="h-3.5 w-3.5 text-accent-text" aria-hidden />}
+        label="Kontainer aktif"
+        value={summary ? summary.total.toLocaleString('id-ID') : '–'}
+        footer={
+          <span>
+            tersebar di <strong className="font-mono text-text-primary">{blocks.length}</strong> blok terpantau
+          </span>
+        }
+      />
+
+      <KpiTile
+        href="#/analytics"
+        icon={<CheckCircle2 className="h-3.5 w-3.5 text-safe-text" aria-hidden />}
+        label="Triage K-Prototypes"
+        value={c ? `${c.FAST} · ${c.MEDIUM} · ${c.SLOW}` : '–'}
+        footer={
+          c ? (
+            <span className="flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="text-safe-text">Cepat {c.FAST}</span>
+              <span className="text-accent-text">Sedang {c.MEDIUM}</span>
+              <span className="text-violet-300">Lambat {c.SLOW}</span>
+            </span>
+          ) : (
+            'memuat triage…'
+          )
+        }
+      >
+        {cTotal > 0 && (
+          <div
+            aria-label={`Proporsi klaster: Cepat ${Math.round(fastPct)}%, Sedang ${Math.round(medPct)}%, Lambat ${Math.round(slowPct)}%`}
+            className="mt-3 flex h-1.5 w-full overflow-hidden rounded-full bg-bg-sunken"
+          >
+            <div className="bg-safe-text" style={{ width: `${fastPct}%` }} />
+            <div className="bg-accent-solid" style={{ width: `${medPct}%` }} />
+            <div className="bg-violet-300" style={{ width: `${slowPct}%` }} />
+          </div>
         )}
-      </Kpi>
-      <Kpi
-        icon={<AlertTriangle className="h-4 w-4" aria-hidden />}
-        label="Peringatan aktif"
+      </KpiTile>
+
+      <KpiTile
+        href="#/alerts"
+        icon={
+          <AlertTriangle
+            className={`h-3.5 w-3.5 ${alertCount > 0 || queuedCount > 0 ? 'text-danger-text' : 'text-safe-text'}`}
+            aria-hidden
+          />
+        }
+        label="Peringatan & Antrean"
         value={String(alertCount)}
-        done={alertCount === 0}
-      >
-        {alertCount > 0 ? 'satu per blok per tingkat' : undefined}
-      </Kpi>
+        accentStatus={alertCount > 0 || queuedCount > 0 ? 'danger' : undefined}
+        footer={
+          alertCount === 0 && queuedCount === 0 ? (
+            <span className="inline-flex items-center gap-1 text-safe-text">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Semua blok dalam batas aman
+            </span>
+          ) : (
+            <span className="text-danger-text">
+              {alertCount} peringatan EWS{queuedCount > 0 ? ` · ${queuedCount} kontainer QUEUED` : ''}
+            </span>
+          )
+        }
+      />
     </div>
   );
 }

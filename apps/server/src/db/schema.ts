@@ -28,9 +28,13 @@ export const containers = sqliteTable('containers', {
   destinationPort: text('destination_port'),
 
   // Status Siklus Logistik
-  status: text('status').notNull().default('PRE_ARRIVAL'), // PRE_ARRIVAL | DISCHARGED | STACKED | TRUCK_OUT
+  status: text('status').notNull().default('PRE_ARRIVAL'), // PRE_ARRIVAL | DISCHARGED | STACKED | QUEUED | TRUCK_OUT
+  arrivalAt: text('arrival_at'), // ISO Timestamp kedatangan (ts_stack / ts_vessel_atb)
   dischargedAt: text('discharged_at'), // ISO Timestamp
   gateOutAt: text('gate_out_at'),
+  preferredBlockId: text('preferred_block_id'), // Blok target sebelum masuk antrean overflow
+  queuedAt: text('queued_at'), // ISO Timestamp masuk Daftar Antrean Overflow
+  queueReason: text('queue_reason'), // Alasan masuk antrean overflow (kapasitas blok penuh)
 
   // Hasil Inferensi Machine Learning
   predictedDwellHours: real('predicted_dwell_hours'), // q50 LightGBM quantile
@@ -43,6 +47,10 @@ export const containers = sqliteTable('containers', {
   riskLevel: text('risk_level'), // 'LOW' | 'MEDIUM' | 'HIGH'
   modelVariant: text('model_variant'), // 'pre_arrival_strict' | ...
   recommendedCluster: integer('recommended_cluster'), // 0 | 1 | 2
+  // Hasil pembanding XGBoost & klasterisasi live K-Prototypes (Persamaan 2.8 Proposal)
+  xgbPredictedDwellHours: real('xgb_predicted_dwell_hours'),
+  kprotoCluster: integer('kproto_cluster'), // 0 | 1 | 2
+  kprotoZone: text('kproto_zone'), // 'FAST' | 'MEDIUM' | 'SLOW'
 
   // Penempatan Fisik di Yard Slot
   assignedBlockId: text('assigned_block_id').references(() => yardBlocks.id),
@@ -58,10 +66,17 @@ export const earlyWarningAlerts = sqliteTable('early_warning_alerts', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   blockId: text('block_id').notNull().references(() => yardBlocks.id),
   currentOccupancyRatio: real('current_occupancy_ratio').notNull(),
-  severity: text('severity').notNull(), // 'WARNING' (75-84%) | 'CRITICAL' (>=85%)
+  severity: text('severity').notNull(), // 'WARNING' (75-84%) | 'CRITICAL' (85-100%) | 'OVERFLOW' (>100% / antrean)
   message: text('message').notNull(),
+  queuedContainers: integer('queued_containers').notNull().default(0),
+  queuedTeu: integer('queued_teu').notNull().default(0),
   // Satu alert aktif per blok+severity. Mencegah spam karena EWS dievaluasi berulang.
   dedupeKey: text('dedupe_key').notNull().unique(),
+  // Mode proyektif: okupansi yang diperkirakan H jam ke depan. Null = alert reaktif (kondisi sekarang).
+  projectedOccupancyRatio: real('projected_occupancy_ratio'),
+  projectionHorizonHours: integer('projection_horizon_hours'),
+  // 'reactive' = blok sudah lewat ambang | 'projected' = diperkirakan lewat ambang dalam H jam.
+  detectionMode: text('detection_mode').notNull().default('reactive'),
   isResolved: integer('is_resolved', { mode: 'boolean' }).notNull().default(false),
   resolvedAt: text('resolved_at'),
   triggeredAt: text('triggered_at').notNull().$defaultFn(() => new Date().toISOString()),

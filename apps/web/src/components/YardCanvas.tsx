@@ -22,15 +22,17 @@ const extent = (rows: ContainerRow[]) => ({
  * Yard 2D interaktif. Dimensi (bay × row × tier) berasal dari /api/yard/blocks;
  * klik / Enter / Spasi pada tumpukan membuka panel detail.
  */
-export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, selectedId, onSelect }: {
+export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, selectedId, trackedCompany, onSelect }: {
   containers: ContainerRow[];
   blockId: string;
   maxBays?: number;
   maxRows?: number;
   maxTiers: number;
   selectedId?: string | null;
+  trackedCompany?: string | null;
   onSelect: (c: ContainerRow) => void;
 }) {
+  const cleanCompany = trackedCompany?.trim().toUpperCase() || null;
   const ext = useMemo(() => extent(containers), [containers]);
   const bays = maxBays ?? ext.bays;
   const rowsN = maxRows ?? ext.rows;
@@ -107,19 +109,33 @@ export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, se
             const x = PX + b * (CELL + GAP);
             const y = 18 + r * (CELL + GAP);
             const top = list[list.length - 1];
-            const sel = top && top.id === selectedId;
+            const sel = list.some((c) => c.id === selectedId);
+            const hasCompany =
+              cleanCompany != null &&
+              list.some((c) => ((c.shippingLine ?? c.containerNumber.slice(0, 4)).trim().toUpperCase().slice(0, 4)) === cleanCompany);
             const cur = cursor[0] === b && cursor[1] === r;
             const h = CELL / Math.max(1, maxTiers);
             return (
-              <g key={`${b}-${r}`}>
+              <g key={`${b}-${r}`} opacity={cleanCompany && list.length > 0 && !hasCompany && !sel ? 0.28 : 1}>
                 <rect
                   x={x} y={y} width={CELL} height={CELL} rx={3}
                   fill={list.length ? 'var(--color-bg-raised)' : 'var(--color-bg-page)'}
-                  stroke={sel ? 'var(--color-text-primary)' : cur ? 'var(--color-blue-400)' : list.length ? 'var(--color-border-subtle)' : 'var(--color-bg-page)'}
-                  strokeWidth={sel || cur ? 1.6 : 0.8}
+                  stroke={
+                    sel
+                      ? 'var(--color-text-primary)'
+                      : hasCompany
+                        ? 'var(--color-violet-300)'
+                        : cur
+                          ? 'var(--color-blue-400)'
+                          : list.length
+                            ? 'var(--color-border-subtle)'
+                            : 'var(--color-bg-page)'
+                  }
+                  strokeWidth={sel || hasCompany || cur ? 1.7 : 0.8}
                 />
                 {list.slice(0, maxTiers).map((c, t) => {
                   const st = CLUSTER_STYLE[c.predictedCluster ?? 'MEDIUM'];
+                  const lineCode = (c.shippingLine ?? c.containerNumber.slice(0, 4)).toUpperCase();
                   return (
                     <rect
                       key={c.id}
@@ -129,11 +145,11 @@ export function YardCanvas({ containers, blockId, maxBays, maxRows, maxTiers, se
                       height={h - 1}
                       rx={1.5}
                       fill={st.fill}
-                      fillOpacity={0.7}
+                      fillOpacity={0.75}
                       stroke={st.stroke}
                       strokeWidth={0.5}
                     >
-                      <title>{`${c.containerNumber} · ${st.label} · ${c.predictedDwellHours?.toFixed(1) ?? '?'} jam (p50)`}</title>
+                      <title>{`${c.containerNumber} (${lineCode}) · Tier ${c.tier ?? t + 1} · ${st.label} · ${c.predictedDwellHours?.toFixed(1) ?? '?'} jam (p50)`}</title>
                     </rect>
                   );
                 })}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Upload } from 'lucide-react';
+import { ArrowRight, Upload } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { generateManifest, ingestManifest, type ManifestItem } from '../lib/api';
+import { generateManifest, ingestManifest, parseManifestText, type ManifestItem } from '../lib/api';
 import { Badge, Button, ConfirmDialog, Modal } from './ui';
 
 export function IngestDialog({ open, onClose, onDone, blockCount }: {
@@ -24,7 +24,7 @@ export function IngestDialog({ open, onClose, onDone, blockCount }: {
       onSuccess: (r) => {
         void qc.invalidateQueries();
         onDone(
-          `${r.inserted} kontainer SIMULASI masuk (${Math.round(r.mlLatencyMs)} ms)${r.unassigned ? `, ${r.unassigned} tanpa slot` : ''}. Semua bertanda SIMULASI.`,
+          `${r.inserted} kontainer SIMULASI masuk (${Math.round(r.mlLatencyMs)} ms)${r.unassigned ? `, ${r.unassigned} masuk Daftar Antrean Overflow (QUEUED)` : ''}. EWS otomatis diperbarui.`,
           true,
         );
       },
@@ -40,7 +40,7 @@ export function IngestDialog({ open, onClose, onDone, blockCount }: {
         onDone(
           r.idempotent
             ? 'Manifest ini sudah pernah diproses. Tidak ada duplikat yang ditambahkan.'
-            : `${r.inserted} kontainer dari BAPLIE diproses${r.unassigned ? `, ${r.unassigned} tanpa slot` : ''}.`,
+            : `${r.inserted} kontainer dari BAPLIE diproses${r.unassigned ? `, ${r.unassigned} masuk Daftar Antrean Overflow (QUEUED)` : ''}. EWS otomatis diperbarui.`,
           false,
         );
       },
@@ -54,39 +54,80 @@ export function IngestDialog({ open, onClose, onDone, blockCount }: {
     setFileItems(null);
     if (!f) return;
     try {
-      const parsed = JSON.parse(await f.text()) as unknown;
-      const items = Array.isArray(parsed) ? parsed : (parsed as { items?: unknown }).items;
-      if (!Array.isArray(items) || items.length === 0) throw new Error('Berkas harus berisi array JSON yang tidak kosong.');
-      setFileItems(items as ManifestItem[]);
+      const items = parseManifestText(f.name, await f.text());
+      setFileItems(items);
     } catch (e) {
-      setError(`Berkas tidak bisa dibaca: ${(e as Error).message} Gunakan berkas BAPLIE dalam format JSON.`);
+      setError(`Berkas tidak bisa dibaca: ${(e as Error).message} Gunakan berkas BAPLIE format JSON atau CSV.`);
     }
   };
+
+  const uniqueCompanies = fileItems
+    ? new Set(fileItems.map((i) => (i.shippingLine ?? i.containerNumber.slice(0, 4)).toUpperCase())).size
+    : 0;
 
   return (
     <>
       <Modal open={open} labelledBy="ingest-title" onClose={onClose}>
         <h2 id="ingest-title" className="text-sm font-semibold text-text-primary">Masukkan manifest kedatangan</h2>
         <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-          Data nyata: unggah berkas BAPLIE (JSON). Data contoh lewat tombol demo dan setiap barisnya diberi tanda SIMULASI.
+          Unggah manifes BAPLIE multi-perusahaan (JSON atau CSV) untuk diprediksi LightGBM &amp; K-Prototypes. Ingin melihat perbandingan penempatan{' '}
+          <strong className="text-text-primary">Sebelum vs. Sesudah</strong> dulu?{' '}
+          <a
+            href="#/workflow"
+            onClick={onClose}
+            className="inline-flex items-center gap-0.5 font-semibold text-accent-text hover:underline"
+          >
+            Buka Alur &amp; Simulasi <ArrowRight className="h-3 w-3" aria-hidden />
+          </a>
         </p>
 
         <fieldset className="mt-4 rounded-lg border border-border-subtle p-3">
-          <legend className="px-1 text-xs font-semibold text-text-primary">Dari berkas BAPLIE</legend>
+          <legend className="px-1 text-xs font-semibold text-text-primary">Dari berkas BAPLIE (JSON / CSV)</legend>
           <label htmlFor="manifest-file" className="text-xs text-text-secondary">
-            Berkas manifest (JSON)
+            Berkas manifes kedatangan (JSON atau CSV)
           </label>
           <input
             id="manifest-file"
             type="file"
-            accept="application/json,.json"
+            accept="application/json,.json,text/csv,.csv"
             onChange={(e) => void pick(e.target.files?.[0] ?? null)}
             aria-describedby="manifest-file-help"
             className="mt-1 block w-full rounded-md text-sm text-text-secondary file:mr-3 file:min-h-9 file:cursor-pointer file:rounded-md file:border file:border-border-default file:bg-bg-raised file:px-3 file:text-sm file:font-semibold file:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
           <p id="manifest-file-help" className="mt-1 text-xs text-text-secondary">
-            {file ? `${file.name} · ${fileItems ? `${fileItems.length} item siap dikirim` : 'tidak valid'}` : 'Array item manifest, contoh: [{"id":"…","containerNumber":"MSKU1234567",…}]'}
+            {file
+              ? `${file.name} · ${fileItems ? `${fileItems.length} kontainer dari ${uniqueCompanies} perusahaan siap dikirim` : 'tidak valid'}`
+              : 'Mendukung JSON atau CSV (kolom: containerNumber, shippingLine, size, weightTon, ctrType, jobDelDoctype, leadBaplieAtbHours).'}
           </p>
+          {fileItems && (
+            <div className="mt-2 overflow-x-auto rounded border border-border-subtle bg-bg-page p-2">
+              <p className="mb-1 text-[11px] font-semibold text-text-secondary">
+                Pratinjau 5 baris pertama (sebelum prediksi ML):
+              </p>
+              <table className="w-full text-left font-mono text-[11px]">
+                <thead className="text-text-secondary">
+                  <tr>
+                    <th className="pr-2">Nomor BIC</th>
+                    <th className="pr-2">Line</th>
+                    <th className="pr-2">Ukuran</th>
+                    <th className="pr-2">Berat</th>
+                    <th>Dokumen</th>
+                  </tr>
+                </thead>
+                <tbody className="text-text-primary">
+                  {fileItems.slice(0, 5).map((it) => (
+                    <tr key={it.id} className="border-t border-border-subtle/50">
+                      <td className="py-0.5 pr-2">{it.containerNumber}</td>
+                      <td className="py-0.5 pr-2">{it.shippingLine ?? it.containerNumber.slice(0, 4)}</td>
+                      <td className="py-0.5 pr-2">{it.size}ft</td>
+                      <td className="py-0.5 pr-2">{it.weightTon}t</td>
+                      <td className="py-0.5">{it.jobDelDoctype}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
           {/* Validasi saat kirim, bukan dengan menonaktifkan tombol diam-diam. */}
           <Button
             className="mt-2"

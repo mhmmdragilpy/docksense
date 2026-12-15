@@ -1,13 +1,14 @@
 # Dock-Sense — Pipeline ML: Hasil & Interpretasi
 
-Status: **SELESAI (revisi 4, 29 Okt 2026)** — semua model dilatih dari dataset inti
+Status: **SELESAI (revisi 5 — Final TA & Siap Publikasi, Des 2026)** — semua model dilatih dari dataset inti
 `DATA/Dataset of Dwelling Time Process Fix.xlsx`.
-Dokumen ini adalah sumber kebenaran untuk bab metodologi & hasil skripsi.
+Dokumen ini adalah sumber kebenaran untuk bab metodologi, hasil skripsi, dan naskah paper.
 
-> Perubahan revisi 4: seluruh angka di §1–§6 disinkronkan dengan `artifacts/*.json`
-> terbaru (target `DISCHARGE→TRUCK_OUT`, scope DRY 20/40, IQR 1,5, split within-period).
-> Angka lama (mis. MAE 31,01) **dihapus** karena berasal dari konfigurasi sebelum
-> penyelarasan proposal. Ringkasan kebijakan dataset: `docs/DATASET-RESEARCH.md`.
+> Perubahan revisi 5: sinkronisasi penuh dengan `artifacts/sensitivity.json` (4 skenario A0/A/B/C
+> pasca-rekonsiliasi IQR global vs lokal), `artifacts/model_comparison.json` (tambahan baseline
+> Ridge/Random Forest/HistGBDT, TreeSHAP `n=2.000`, validasi split temporal), `artifacts/kproto_report.json`
+> (Ablasi A ρ = 0,1495), dan `artifacts/benchmark_rehandling.json` (simulasi kejadian diskrit 5 jendela
+> berkapasitas setara 4 tier + Oracle upper bound). Ringkasan kebijakan dataset: `docs/DATASET-RESEARCH.md`.
 
 ---
 
@@ -26,10 +27,13 @@ Dokumen ini adalah sumber kebenaran untuk bab metodologi & hasil skripsi.
 - Tersingkir: 2.060 negatif, 21 > 60 hari, 9.100 RFR, 756 TNK/FLT, 285 O/T/OVD,
   4.827 outlier atas IQR (batas atas 227,67 jam; pemotongan bawah 0).
 - Dwell final: median 54,4 h · p90 143,6 h · p99 215,1 h.
-- **Rezim bergeser**: median dwell Jun 75,0 h · Jul 83,8 h · Agu 46,0 h · Sep 38,1 h.
+- **Rezim bergeser**: median dwell DRY 20/40 pasca-IQR global (≤ 227,67 j) per bulan adalah
+  Jun **66,0 h** (n=3.729) · Jul **80,9 h** (n=22.624) · Agu **48,6 h** (n=28.182) · Sep **40,7 h** (n=24.059)
+  (sebelum IQR global: 76,6 / 90,0 / 50,9 / 41,9 h). Dampak jalur merah PIB pada Agu–Sep: median Red-Flag
+  **114,2 h** vs Non-Red-Flag **43,0 h** (2,7×).
   Model final dilatih pada **2021-08 s/d 2021-09** karena split lintas periode membuat
-  ρ turun drastis (drift rezim). Split `within_period` (80/20, periode test merata di
-  Agustus–September) dipakai untuk semua angka di bawah.
+  ρ turun drastis (drift rezim; lihat §13.1 validasi temporal). Split `within_period` (80/20,
+  periode test merata di Agustus–September) dipakai untuk evaluasi komparatif utama di bawah.
 
 ### Temuan kualitas data (wajib disebut di laporan)
 
@@ -255,16 +259,19 @@ terjadi karena baseline statis buta informasi dwell; inilah kontribusi utama Doc
 
 ### Dekomposisi preprocessing (`artifacts/sensitivity.json`)
 
-| Skenario | MAE | ρ | ±24 jam |
-|---|---|---|---|
-| A. STACK→TRUCK_OUT, tanpa IQR | 25,43 | 0,600 | 65,4 % |
-| B. DISCHARGE→TRUCK_OUT, tanpa IQR | 25,48 | 0,597 | 65,8 % |
-| C. DISCHARGE→TRUCK_OUT + IQR (final) | **21,93** | 0,600 | **68,5 %** |
+| Skenario | n (latih / uji) | Batas IQR | RMSE | MAE | WAPE | ρ | ±24 jam |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A0. Pra-IQR murni (`DISCHARGE→TRUCK_OUT`, tanpa IQR) | 54.077 (43.261 / 10.816) | — | 60,78 | 32,62 | 49,3 % | 0,6094 | 61,8 % |
+| A. Target BPS (`STACK→TRUCK_OUT` + IQR Global) | 52.201 (41.761 / 10.440) | ≤ 227,67 j | 38,90 | 25,43 | 45,4 % | 0,6000 | 65,4 % |
+| **B. Target produksi (`DISCHARGE→TRUCK_OUT` + IQR Global)** | **52.241 (41.793 / 10.448)** | **≤ 227,67 j** | **39,10** | **25,48** | **44,9 %** | **0,5968** | **65,8 %** |
+| C. Target produksi + IQR Lokal Jendela Agu–Sep | 50.354 (40.283 / 10.071) | ≤ 165,41 j | 31,69 | 21,93 | 41,8 % | 0,5999 | 68,5 % |
 
-Dampak perubahan target **+0,05 jam (netral)**; filter IQR **−3,55 jam**
-(MAE 25,48 → 21,93). Catatan: angka 25,48 jam di §3 = skenario B (tanpa IQR) —
-di situlah model utama dilatih (`load_cases`), sedangkan skenario C adalah varian
-dengan outlier dibuang; sebut konteks skenario bila membandingkan keduanya.
+Dampak filter IQR global (A0 → B) menurunkan RMSE **−21,68 jam** (60,78 → 39,10 j) dan MAE **−7,14 jam**
+(32,62 → 25,48 j) tanpa mengubah stabilitas urutan Spearman (ρ ≈ 0,60). Perbedaan target BPS vs produksi
+(A vs B) hanya **+0,05 jam (netral)**. Filter IQR lokal jendela Agu–Sep (B → C, membuang tambahan 1.887 kasus
+di atas 165,41 j) menekan MAE lebih lanjut **−3,55 jam** menjadi 21,93 j. Model produksi utama di §3 dan seluruh
+komparasi di §13 memakai **Skenario B** (`cases_wide.parquet`, IQR global ≤ 227,67 j, n = 52.241) agar tidak
+memotong kontainer *long-dwell* 7–9 hari yang krusial bagi EWS.
 
 ---
 
@@ -402,6 +409,7 @@ mendekati target → tidak ada penurunan kalibrasi.
 | Konformal ensemble | ✅ layak |
 | Triage ensemble | ✅ kandidat varian v3 |
 | EWS ensemble | ❌ belum terbukti; EWS produksi (reaktif + proyeksi survival) dipertahankan |
+| Mode proyektif di API/UI | ⚠️ **pratinjau read-only**; tidak membuat alert sampai data jadwal kapal/BAPLIE per kontainer tersedia (keputusan Nov 2026, lihat `docs/HANDOFF-SESI-C.md` §6.3) |
 
 ### Catatan teknis
 
@@ -529,7 +537,7 @@ cd services\ml-engine
 
 | Lapisan | Status | Bukti |
 |---|---|---|
-| FastAPI ML engine | ✅ | 13 test pytest (`test_api.py`, 29 Okt 2026); `/predict/dwell-time`, `/predict/batch`, `/allocate`, `/model-info` |
+| FastAPI ML engine | ✅ | 18 test pytest (`test_api.py`, Des 2026); `/predict/dwell-time`, `/predict/batch`, `/predict/compare`, `/recommend/clusters`, `/allocate`, `/model-info`, `/analytics/summary` |
 | Ingest manifest (uji ulang 29 Okt 2026) | ✅ | 1 kontainer via `POST /api/containers/batch`: `unassigned` 0, `slotted` 1, `allocationNote` null, ML 351 ms; baris tersimpan `predictedDwellHours` 46,28 h, cluster MEDIUM, blok M, bay/row/tier 1/1/1 → terlihat di `/api/yard/slots?block=M` |
 | EWS + dedupe | ✅ | alert CRITICAL sekali per blok+severity, auto-resolve saat NORMAL |
 | Yard 2D | ✅ | kontainer tampil pada blok aktif (SVG, warna klaster, tooltip) |
@@ -544,3 +552,79 @@ cd services\ml-engine
   sebagian tidak mendapat slot — sistem menandainya (`UNASSIGNED`), bukan menutupinya.
 - EWS berbasis proyeksi belum terbukti mengalahkan deteksi reaktif pada data publik
   (§7); validasi sesungguhnya menunggu data jadwal kapal.
+
+---
+
+## 13. Penyelarasan penuh Proposal: 5-Fold CV, Tuning, K-Prototypes (+Dwell), & Benchmarking (Nov 2026)
+
+### 13.1 Komparasi XGBoost vs LightGBM: 5-Fold CV, Wilcoxon, & Tuning (`artifacts/model_comparison.json`)
+
+Implementasi: `evaluate_models.py` (split 80/20 `within_period`, 41.793 train / 10.448 test, 5-Fold CV pada train).
+
+| Varian | Model | Test RMSE (h) | Test MAE (h) | WAPE | ρ | ±24 h | 5-Fold CV MAE (Mean ± SD) | Wilcoxon LGB vs XGB |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| `pre_arrival_strict` | **LightGBM** | **39,10** | **25,48** | **44,9 %** | **0,5968** | **65,8 %** | **25,78 ± 0,28** | p = 4,54×10⁻⁸⁵ (LGB menang 57,7 %) |
+| `pre_arrival_strict` | XGBoost | 39,37 | 26,76 | 47,2 % | 0,5752 | 62,4 % | 27,09 ± 0,24 | ΔMAE = −1,284 h |
+| `pre_arrival` | **LightGBM** | 39,71 | **26,05** | **45,9 %** | **0,5832** | **65,1 %** | **26,43 ± 0,30** | p = 3,45×10⁻⁶⁹ (ΔMAE = −0,999 h) |
+| `pre_arrival` | XGBoost | **39,65** | 27,04 | 47,7 % | 0,5685 | 61,8 % | 27,39 ± 0,29 | LGB menang 57,4 % |
+| `post_discharge` | **LightGBM** | 38,72 | **25,54** | **45,0 %** | **0,6061** | **64,9 %** | **25,99 ± 0,32** | p = 4,60×10⁻⁵⁷ (ΔMAE = −0,801 h) |
+| `post_discharge` | XGBoost | **38,59** | 26,34 | 46,4 % | 0,5944 | 62,6 % | 26,81 ± 0,29 | LGB menang 56,5 % |
+
+**Pembanding Standar Literatur (`pre_arrival_strict`, test n = 10.448, Wilcoxon vs LightGBM):**
+
+| Model | Test RMSE (h) | Test MAE (h) | WAPE | ρ | ±24 h | 5-Fold CV MAE | Wilcoxon vs LightGBM |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Baseline (Median) | 47,46 | 34,31 | 60,5 % | — | 46,2 % | — | — |
+| Ridge Regression ($L_2$) | 45,20 | 34,92 | 61,6 % | 0,2159 | 39,4 % | 34,94 ± 0,26 | p < 10⁻³⁰⁰ (LGB menang 68,2 %) |
+| Random Forest (100 trees) | **37,31** | 27,42 | 48,3 % | 0,5957 | 56,4 % | 28,11 ± 0,18 | p = 4,04×10⁻⁶⁹ (LGB menang 58,2 %) |
+| XGBoost ($L_1$, Tuned) | 39,37 | 26,76 | 47,2 % | 0,5752 | 62,4 % | 27,09 ± 0,24 | p = 4,54×10⁻⁸⁵ (LGB menang 57,7 %) |
+| HistGradientBoosting ($L_1$) | 40,17 | 26,35 | 46,4 % | 0,5676 | 64,4 % | 26,55 ± 0,23 | p = 4,95×10⁻⁴³ (LGB menang 55,1 %) |
+| **LightGBM ($L_1$, Produksi)** | 39,10 | **25,48** | **44,9 %** | **0,5968** | **65,8 %** | **25,78 ± 0,28** | acuan produksi |
+| MLP GPU (3-Seed, §9B) | 38,93 | 25,11 | — | 0,5880 | 66,6 % | — | p = 0,85 (tak signifikan vs LGB) |
+| Ensemble 50% LGB + 50% MLP (§9B) | 37,43 | **24,40** | — | **0,6190** | **67,4 %** | — | p = 1,6×10⁻¹⁹ (ditolak di §9E) |
+
+**Atribusi Fitur TreeSHAP (`pre_arrival_strict`, LightGBM, n = 2.000 sampel uji, base = 49,011 j):**
+
+| Peringkat | Fitur | Mean \|SHAP\| (jam) | Kontribusi (%) | Spearman(fitur, SHAP) |
+|---:|---|---:|---:|---:|
+| 1 | `arrival_dow` | 8,442 | 25,6 % | +0,513 |
+| 2 | `gross_ton` | 6,009 | 18,2 % | −0,308 |
+| 3 | `lead_baplie_atb_h` | 6,000 | 18,2 % | −0,209 |
+| 4 | `baplie_hour` | 4,545 | 13,8 % | +0,513 |
+| 5 | `arrival_month` | 3,554 | 10,8 % | −0,829 |
+| 6 | `ctr_size` | 3,335 | 10,1 % | −0,806 |
+| 7 | `job_del_doctype` | 1,063 | 3,2 % | +0,230 |
+| 8 | `ctr_type` | 0,000 | 0,0 % | 0,000 |
+
+**Validasi Split Temporal & Pergeseran Rezim (`pre_arrival_strict`, LightGBM):**
+- Lintas rezim (`Jun–Agu → Sep`, train 54.535 / test 24.059): RMSE 46,18 j · MAE **35,88 j** · WAPE 67,7 % · ρ **0,1120** · ±24 j 40,2 %.
+- Kronologis stabil (`Agu–Sep 80/20`, train 41.792 / test 10.449): RMSE 42,38 j · MAE **33,73 j** · WAPE 67,4 % · ρ **0,1735** · ±24 j 41,7 %.
+- *Within-period* stabil (`Agu–Sep 80/20`, train 41.793 / test 10.448): RMSE 39,10 j · MAE **25,48 j** · WAPE 44,9 % · ρ **0,5968** · ±24 j 65,8 %.
+Temuan ini menegaskan pentingnya mekanisme *rolling retraining* mingguan saat rezim bongkar-muat berubah.
+
+**Hyperparameter Tuning (`pre_arrival_strict`, Proposal §1.6 #3):**
+- LightGBM Default (L2, n=100, lr=0,10, leaves=31): CV5 MAE 29,57±0,22 → Test MAE 29,52 h → **Tuned-Prod (L1, n=900, lr=0,03, leaves=63)**: CV5 MAE **25,78±0,28** → Test MAE **25,48 h** (**−4,04 jam / −13,7 %**).
+- XGBoost Default (L2, n=100, lr=0,30, depth=6): CV5 MAE 27,35±0,07 → Test MAE 26,91 h (RMSE 37,02 h karena objektif L2) → **Tuned-Prod (L1, n=700, lr=0,04, depth=7)**: CV5 MAE **27,09±0,24** → Test MAE **26,76 h** (tahan ekor panjang).
+
+### 13.2 K-Prototypes selaras Persamaan 2.9 (`artifacts/kproto.pkl`, `kproto_report.json`)
+
+Memasukkan `predicted_dwell_h` (5-fold OOF di train + prediksi produksi di test, bebas leakage, faktor skala `[1,6; 1,0; 0,8; 0,8]` setelah standardisasi z-score) bersama `gross_ton`, `ctr_size`, `lead_baplie_atb_h` dan kategorik `shipping_line` (top-15 + OTHER), `job_del_doctype` (n = 46.728 pasca-IQR):
+
+- **Pemilihan k:** `k=3` mencapai **Silhouette tertinggi secara alami (0,1334)** dibanding k=2 (0,0777), k=4 (0,0430), k=5 (0,0879), k=6 (0,0398), dengan proporsi seimbang 32,8 % / 35,4 % / 31,9 %.
+- **Ablation (Tanpa vs Dengan `predicted_dwell_h`):** rentang median dwell antar-klaster meningkat dari **11,02 jam** (39,1 / 46,9 / 50,1 h; Spearman **ρ = 0,1495**) menjadi **50,27 jam** (**26,0 / 37,1 / 76,3 h**; Spearman **ρ = 0,4510**, naik **+0,3015**).
+- **Integrasi live:** `main.py` menjalankan inferensi K-Prototypes vektorisasi (100 % identik dengan `kmodes.predict()` pada 200 sampel uji) pada `/predict/dwell-time`, `/predict/batch`, `/recommend/clusters`, dan `/predict/compare`, serta menyimpannya di SQLite (`kproto_cluster`, `kproto_zone`, `xgb_predicted_dwell_hours`) dan menampilkannya di tab UI **Analitik ML** (`#/analytics`).
+
+### 13.3 Benchmarking Re-handling Simulasi Kejadian Diskrit Berkapasitas Setara (`artifacts/benchmark_rehandling.json`)
+
+Implementasi: `benchmark_kproto.py` — **Simulasi Kejadian Diskrit (DES) 5 jendela kontigu** berkapasitas lapangan identik (4 tier, puncak YOR **75 % / 80 % / 85 %**), memakai timestamp kedatangan aktual (`ts_stack`) dan keberangkatan aktual (`ts_unstack_to_truck`) dengan relokasi fisik setiap kontainer penghalang di atas target (model *Blocks Relocation Problem*, Caserta dkk., 2012). Nilai disajikan sebagai **Mean ± SD** lintas 5 jendela (0 `unassigned` di semua strategi):
+
+| Beban (n) & Puncak YOR | Manual (Blind FIFO) | K-Prototypes Fisik Saja | K-Prototypes (+Dwell, Aktif) | Quantile Triage LightGBM | Oracle (Batas Atas) |
+|---|---:|---:|---:|---:|---:|
+| **1.000** (YOR 75 %, 307 slot) | 514,4 ± 13,0 | 564,8 ± 35,5 (+9,8 %) | **463,2 ± 13,1 (−10,0 %)** | **444,4 ± 44,3 (−13,6 %)** | 38,4 ± 27,0 (−92,5 %) |
+| **2.000** (YOR 80 %, 462 slot) | 1.248,8 ± 73,3 | 1.298,0 ± 32,6 (+3,9 %) | **972,6 ± 46,6 (−22,1 %)** | 1.008,2 ± 67,3 (−19,3 %) | 122,0 ± 50,8 (−90,2 %) |
+| **3.000** (YOR 85 %, 569 slot) | 1.997,4 ± 197,7 | 2.058,0 ± 209,2 (+3,0 %) | **1.579,4 ± 118,3 (−20,9 %)** | 1.644,4 ± 79,1 (−17,7 %) | 197,4 ± 77,0 (−90,1 %) |
+
+**Temuan kunci (adil & dapat dipertanggungjawabkan secara ilmiah):**
+- K-Prototypes fisik murni (tanpa estimasi dwell) justru **memperburuk** re-handling **+3,0 % s.d. +9,8 %** dibanding FIFO acak karena memisahkan kontainer berdasarkan ukuran fisik sehingga menumpuk kontainer cepat & lambat di zona kaku yang lebih sempit.
+- Integrasi `predicted_dwell_h` ke K-Prototypes menekan re-handling secara konsisten sebesar **10,0 %–22,1 %** terhadap manual konvensional (**18,0 %–25,1 %** terhadap K-Prototypes fisik murni), dan mengungguli Quantile Triage LightGBM pada kepadatan lapangan tinggi (YOR 80 %–85 %, n = 2.000–3.000).
+- Kesenjangan terhadap batas atas Oracle (−90,1 % s.d. −92,5 %) mengonfirmasi ruang optimasi lanjutan bila fitur kepabeanan/PIB tersedia secara *real-time*.

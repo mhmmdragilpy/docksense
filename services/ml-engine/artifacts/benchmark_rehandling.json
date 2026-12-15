@@ -1,0 +1,284 @@
+{
+  "generated_at": "2026-12-07T14:03:23.774242",
+  "simulation_type": "discrete_event_capacity_matched",
+  "windows_count": 5,
+  "tiers": 4,
+  "blocks_count": 10,
+  "ablation_a_spearman_vs_actual_dwell": 0.1495,
+  "method_note": "Simulasi kejadian diskrit (DES) pada 5 jendela kontigu berkapasitas identik (puncak YOR 75%/80%/85%, 4 tier): kedatangan aktual (STACK) dan keberangkatan aktual (UNSTACK_TO_TRUCK) dengan relokasi fisik setiap kontainer penghalang di atas target (Caserta et al., 2012).",
+  "scenarios": [
+    {
+      "n_containers": 1000,
+      "windows_count": 5,
+      "peak_yor_pct": 75.0,
+      "avg_ground_slots": 307,
+      "static_manifest": {
+        "strategy": "static_manifest",
+        "containers": 1000,
+        "rehandling_moves": 514.4,
+        "rehandling_moves_std": 13.0,
+        "rehandling_per_container": 0.514,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 0.0,
+        "reduction_vs_kproto_phys_pct": 8.92,
+        "per_window_moves": [
+          531,
+          518,
+          520,
+          505,
+          498
+        ]
+      },
+      "kproto_physical_only": {
+        "strategy": "kproto_physical_only",
+        "containers": 1000,
+        "rehandling_moves": 564.8,
+        "rehandling_moves_std": 35.5,
+        "rehandling_per_container": 0.565,
+        "unassigned": 0,
+        "reduction_vs_static_pct": -9.8,
+        "reduction_vs_kproto_phys_pct": 0.0,
+        "per_window_moves": [
+          598,
+          561,
+          526,
+          604,
+          535
+        ]
+      },
+      "kproto_with_dwell": {
+        "strategy": "kproto_with_dwell",
+        "containers": 1000,
+        "rehandling_moves": 463.2,
+        "rehandling_moves_std": 13.1,
+        "rehandling_per_container": 0.463,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 9.95,
+        "reduction_vs_kproto_phys_pct": 17.99,
+        "per_window_moves": [
+          483,
+          451,
+          456,
+          456,
+          470
+        ]
+      },
+      "quantile_triage_lgb": {
+        "strategy": "quantile_triage_lgb",
+        "containers": 1000,
+        "rehandling_moves": 444.4,
+        "rehandling_moves_std": 44.3,
+        "rehandling_per_container": 0.444,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 13.61,
+        "reduction_vs_kproto_phys_pct": 21.32,
+        "per_window_moves": [
+          446,
+          436,
+          403,
+          518,
+          419
+        ]
+      },
+      "oracle_upper_bound": {
+        "strategy": "oracle_upper_bound",
+        "containers": 1000,
+        "rehandling_moves": 38.4,
+        "rehandling_moves_std": 27.0,
+        "rehandling_per_container": 0.038,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 92.53,
+        "reduction_vs_kproto_phys_pct": 93.2,
+        "per_window_moves": [
+          38,
+          80,
+          43,
+          23,
+          8
+        ]
+      }
+    },
+    {
+      "n_containers": 2000,
+      "windows_count": 5,
+      "peak_yor_pct": 80.0,
+      "avg_ground_slots": 462,
+      "static_manifest": {
+        "strategy": "static_manifest",
+        "containers": 2000,
+        "rehandling_moves": 1248.8,
+        "rehandling_moves_std": 73.3,
+        "rehandling_per_container": 0.624,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 0.0,
+        "reduction_vs_kproto_phys_pct": 3.79,
+        "per_window_moves": [
+          1191,
+          1241,
+          1376,
+          1220,
+          1216
+        ]
+      },
+      "kproto_physical_only": {
+        "strategy": "kproto_physical_only",
+        "containers": 2000,
+        "rehandling_moves": 1298.0,
+        "rehandling_moves_std": 32.6,
+        "rehandling_per_container": 0.649,
+        "unassigned": 0,
+        "reduction_vs_static_pct": -3.94,
+        "reduction_vs_kproto_phys_pct": 0.0,
+        "per_window_moves": [
+          1305,
+          1261,
+          1300,
+          1347,
+          1277
+        ]
+      },
+      "kproto_with_dwell": {
+        "strategy": "kproto_with_dwell",
+        "containers": 2000,
+        "rehandling_moves": 972.6,
+        "rehandling_moves_std": 46.6,
+        "rehandling_per_container": 0.486,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 22.12,
+        "reduction_vs_kproto_phys_pct": 25.07,
+        "per_window_moves": [
+          960,
+          926,
+          936,
+          1006,
+          1035
+        ]
+      },
+      "quantile_triage_lgb": {
+        "strategy": "quantile_triage_lgb",
+        "containers": 2000,
+        "rehandling_moves": 1008.2,
+        "rehandling_moves_std": 67.3,
+        "rehandling_per_container": 0.504,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 19.27,
+        "reduction_vs_kproto_phys_pct": 22.33,
+        "per_window_moves": [
+          1002,
+          922,
+          981,
+          1105,
+          1031
+        ]
+      },
+      "oracle_upper_bound": {
+        "strategy": "oracle_upper_bound",
+        "containers": 2000,
+        "rehandling_moves": 122.0,
+        "rehandling_moves_std": 50.8,
+        "rehandling_per_container": 0.061,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 90.23,
+        "reduction_vs_kproto_phys_pct": 90.6,
+        "per_window_moves": [
+          87,
+          206,
+          96,
+          134,
+          87
+        ]
+      }
+    },
+    {
+      "n_containers": 3000,
+      "windows_count": 5,
+      "peak_yor_pct": 85.0,
+      "avg_ground_slots": 569,
+      "static_manifest": {
+        "strategy": "static_manifest",
+        "containers": 3000,
+        "rehandling_moves": 1997.4,
+        "rehandling_moves_std": 197.7,
+        "rehandling_per_container": 0.666,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 0.0,
+        "reduction_vs_kproto_phys_pct": 2.94,
+        "per_window_moves": [
+          1731,
+          2152,
+          2224,
+          1982,
+          1898
+        ]
+      },
+      "kproto_physical_only": {
+        "strategy": "kproto_physical_only",
+        "containers": 3000,
+        "rehandling_moves": 2058.0,
+        "rehandling_moves_std": 209.2,
+        "rehandling_per_container": 0.686,
+        "unassigned": 0,
+        "reduction_vs_static_pct": -3.03,
+        "reduction_vs_kproto_phys_pct": 0.0,
+        "per_window_moves": [
+          1760,
+          2240,
+          2196,
+          2177,
+          1917
+        ]
+      },
+      "kproto_with_dwell": {
+        "strategy": "kproto_with_dwell",
+        "containers": 3000,
+        "rehandling_moves": 1579.4,
+        "rehandling_moves_std": 118.3,
+        "rehandling_per_container": 0.526,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 20.93,
+        "reduction_vs_kproto_phys_pct": 23.26,
+        "per_window_moves": [
+          1532,
+          1653,
+          1440,
+          1742,
+          1530
+        ]
+      },
+      "quantile_triage_lgb": {
+        "strategy": "quantile_triage_lgb",
+        "containers": 3000,
+        "rehandling_moves": 1644.4,
+        "rehandling_moves_std": 79.1,
+        "rehandling_per_container": 0.548,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 17.67,
+        "reduction_vs_kproto_phys_pct": 20.1,
+        "per_window_moves": [
+          1529,
+          1693,
+          1632,
+          1739,
+          1629
+        ]
+      },
+      "oracle_upper_bound": {
+        "strategy": "oracle_upper_bound",
+        "containers": 3000,
+        "rehandling_moves": 197.4,
+        "rehandling_moves_std": 77.0,
+        "rehandling_per_container": 0.066,
+        "unassigned": 0,
+        "reduction_vs_static_pct": 90.12,
+        "reduction_vs_kproto_phys_pct": 90.41,
+        "per_window_moves": [
+          187,
+          237,
+          75,
+          281,
+          207
+        ]
+      }
+    }
+  ]
+}

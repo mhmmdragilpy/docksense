@@ -104,7 +104,13 @@ def main() -> None:
     print(f"  angka rho di RESULTS.md : {sorted(set(rho))}")
     print(f"  MAE model nyata         : {r['pre_arrival_strict']['models']['lightgbm']['mae_h']}")
     print(f"  rho model nyata         : {r['pre_arrival_strict']['models']['lightgbm']['spearman_rho']}")
-    stale = str(r["pre_arrival_strict"]["models"]["lightgbm"]["mae_h"]) not in rmd
+    actual_mae = r["pre_arrival_strict"]["models"]["lightgbm"]["mae_h"]
+    candidates = {
+        str(actual_mae),
+        f"{actual_mae:.2f}",
+        f"{actual_mae:.2f}".replace(".", ","),
+    }
+    stale = not any(c in rmd for c in candidates)
     print(f"\n  >>> RESULTS.md {'OUTDATED' if stale else 'up-to-date'} terhadap metrics.json")
 
 

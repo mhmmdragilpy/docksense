@@ -1,0 +1,137 @@
+[
+  {
+    "id": "quick_50",
+    "label": "Demo 50 (1 Gelombang)",
+    "shortLabel": "50 Unit",
+    "dateWindow": "2021-09-09",
+    "scope": "SINGLE_ZONE",
+    "targetBlockId": null,
+    "description": "50 peti kemas impor riil 2021-09-09 lintas 8 pelayaran \u2014 detail 3D penuh & ideal uji bawah kapasitas.",
+    "containerCount": 50,
+    "totalTeu": 78,
+    "inYardCount": 0,
+    "arrivingCount": 50,
+    "waitingCount": 0,
+    "companyCount": 7,
+    "defaultCapacity": {
+      "bays": 6,
+      "rows": 3,
+      "tiers": 4,
+      "capacityTeu": 114
+    },
+    "tightCapacity": {
+      "bays": 3,
+      "rows": 3,
+      "tiers": 4,
+      "capacityTeu": 54
+    }
+  },
+  {
+    "id": "shift_250",
+    "label": "1 Shift 250 (Sep 9)",
+    "shortLabel": "250 Unit",
+    "dateWindow": "2021-09-09 (1 Shift)",
+    "scope": "SINGLE_BLOCK",
+    "targetBlockId": null,
+    "description": "250 peti kemas riil satu shift kedatangan 2021-09-09 (498 TEU) \u2014 menguji zona WASPADA (~80% YOR) & Instanced 3D.",
+    "containerCount": 250,
+    "totalTeu": 498,
+    "inYardCount": 0,
+    "arrivingCount": 250,
+    "waitingCount": 0,
+    "companyCount": 43,
+    "defaultCapacity": {
+      "bays": 16,
+      "rows": 6,
+      "tiers": 4,
+      "capacityTeu": 620
+    },
+    "tightCapacity": {
+      "bays": 10,
+      "rows": 6,
+      "tiers": 4,
+      "capacityTeu": 360
+    }
+  },
+  {
+    "id": "block_l_day1",
+    "label": "1 Hari Blok L (510 Unit \u00b7 Sep 9)",
+    "shortLabel": "Blok L (510)",
+    "dateWindow": "2021-09-09 00:00\u201323:59",
+    "scope": "SINGLE_BLOCK",
+    "targetBlockId": "L",
+    "description": "Snapshot nyata Blok L (kapasitas 32\u00d76\u00d74 = 768 TEU): 335 IN_YARD + 100 tiba + 75 menunggu bongkar \u2014 bukti nyata kontainer di lokasi & antrean.",
+    "containerCount": 510,
+    "totalTeu": 766,
+    "inYardCount": 335,
+    "arrivingCount": 100,
+    "waitingCount": 75,
+    "companyCount": 96,
+    "defaultCapacity": {
+      "bays": 32,
+      "rows": 6,
+      "tiers": 4,
+      "capacityTeu": 768
+    },
+    "tightCapacity": {
+      "bays": 24,
+      "rows": 6,
+      "tiers": 4,
+      "capacityTeu": 600
+    }
+  },
+  {
+    "id": "terminal_day1_sep09",
+    "label": "1 Hari Terminal Penuh (3.477 Unit \u00b7 Sep 9)",
+    "shortLabel": "1 Hari (3.477)",
+    "dateWindow": "2021-09-09 (10 Blok)",
+    "scope": "TERMINAL_10_BLOCKS",
+    "targetBlockId": null,
+    "description": "Snapshot penuh 10 blok (5.592 TEU): 2.426 IN_YARD + 361 bongkar hari itu + 690 terdaftar menunggu bongkar.",
+    "containerCount": 3477,
+    "totalTeu": 5110,
+    "inYardCount": 2426,
+    "arrivingCount": 361,
+    "waitingCount": 690,
+    "companyCount": 161,
+    "defaultCapacity": {
+      "bays": 160,
+      "rows": 6,
+      "tiers": 4,
+      "capacityTeu": 5592
+    },
+    "tightCapacity": {
+      "bays": 120,
+      "rows": 6,
+      "tiers": 4,
+      "capacityTeu": 4200
+    }
+  },
+  {
+    "id": "peak_2day_sep03_04",
+    "label": "Puncak 2 Hari (3.431 Unit \u00b7 Sep 3\u20134)",
+    "shortLabel": "2 Hari (3.431)",
+    "dateWindow": "2021-09-03 s.d. 2021-09-04",
+    "scope": "TERMINAL_10_BLOCKS",
+    "targetBlockId": null,
+    "description": "Jendela 48 jam tersibuk di dataset Mendeley (3.431 kontainer / 5.535 TEU) \u2014 uji transisi NORMAL \u2192 WASPADA \u2192 KRITIS \u2192 Antrean Overflow.",
+    "containerCount": 3431,
+    "totalTeu": 5535,
+    "inYardCount": 0,
+    "arrivingCount": 2397,
+    "waitingCount": 1034,
+    "companyCount": 131,
+    "defaultCapacity": {
+      "bays": 150,
+      "rows": 6,
+      "tiers": 4,
+      "capacityTeu": 5200
+    },
+    "tightCapacity": {
+      "bays": 115,
+      "rows": 6,
+      "tiers": 4,
+      "capacityTeu": 4000
+    }
+  }
+]

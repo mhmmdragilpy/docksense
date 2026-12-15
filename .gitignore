@@ -60,3 +60,38 @@ wheels/
 *.swp
 *.swo
 .DS_Store
+
+# Runtime logs & ML cache
+ml_stderr.log
+ml_stdout.log
+services/ml-engine/artifacts/cache/
+
+# Academic documents, personal sidang files (PII/TTD), and draft decks
+Persiapan_Sidang TA/
+Proposal_Siap_Compile/
+Paper_IEEE/
+Presentasi_Bimbingan_*
+Presentasi_Diskusi_*
+*.pptx
+manifest_baplie_50_kontainer.json
+
+# Internal AI session drafts, previews, and local extra skills
+.frontend-slides/
+docs/EDAS-ACCOUNT-DRAFT.md
+docs/HANDOFF-SESI-C.md
+docs/PROMPT-SESI-TA-PAPER.md
+.agents/skills/impeccable/
+.agents/skills/interface-design/
+.agents/skills/ui-craft-dense-dashboard/
+screenshots/ui-ux-upgrade/desktop-analytics.png
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.blg
+*.lof
+*.lot
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

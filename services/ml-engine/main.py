@@ -1,7 +1,7 @@
 """Dock-Sense ML Inference Service.
 
-Model nyata (LightGBM quantile + K-Prototypes) dari artifacts/, bukan heuristik.
-Kontrak API dipakai oleh apps/server (Fastify) — lihat docs/API.md.
+Model nyata (LightGBM quantile + LightGBM/XGBoost median + K-Prototypes) dari artifacts/,
+bukan heuristik. Kontrak API dipakai oleh apps/server (Fastify) — lihat docs/API.md.
 
 Jalankan:  uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 """
@@ -9,7 +9,6 @@ Jalankan:  uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 from __future__ import annotations
 
 import json
-import math
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -22,6 +21,8 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
+from train_kproto import ZONE_RULES, predict_kproto_vectorized
+
 ML_ROOT = Path(__file__).resolve().parent
 ARTIFACTS = ML_ROOT / "artifacts"
 
@@ -30,6 +31,13 @@ VALID_VARIANTS = ("pre_arrival_strict", "pre_arrival", "post_discharge")
 
 # ---------------------------------------------------------------- state (lazy)
 _state: dict = {}
+
+
+def _read_json_optional(filename: str) -> dict | None:
+    p = ARTIFACTS / filename
+    if not p.exists():
+        return None
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 def load_assets() -> dict:
@@ -53,15 +61,32 @@ def load_assets() -> dict:
     _state["spec"] = quant["spec"]
     _state["models"] = quant["models"]
     _state["quantiles"] = quant["quantiles"]
-    # Lebar interval konformal berasal dari model median (train.py), bukan quantile joblib.
+
+    # Muat model median LightGBM + XGBoost & lebar interval konformal (train.py)
     _state["conformal"] = quant.get("conformal") or {}
+    _state["median_models"] = {}
+    _state["xgb_categories"] = {}
     median_model_path = ARTIFACTS / f"{DEFAULT_VARIANT}.joblib"
     if median_model_path.exists():
-        _state["conformal"] = joblib.load(median_model_path).get("conformal", {})
+        med = joblib.load(median_model_path)
+        _state["conformal"] = med.get("conformal", {})
+        _state["median_models"] = med.get("models", {})
+        xgb_m = _state["median_models"].get("xgboost")
+        if xgb_m is not None:
+            try:
+                booster = xgb_m.get_booster()
+                _state["xgb_categories"] = {
+                    name: arr.to_pylist()
+                    for name, arr in booster.get_categories(export_to_arrow=True).to_arrow()
+                    if arr is not None
+                }
+            except Exception:
+                _state["xgb_categories"] = {}
+
     _state["triage"] = joblib.load(triage_path)
     _state["kproto"] = joblib.load(kproto_path)
-    _state["alloc"] = json.loads(alloc_path.read_text())
-    _state["card"] = json.loads((ARTIFACTS / "model_card.json").read_text())
+    _state["alloc"] = json.loads(alloc_path.read_text(encoding="utf-8"))
+    _state["card"] = json.loads((ARTIFACTS / "model_card.json").read_text(encoding="utf-8"))
     return _state
 
 
@@ -91,6 +116,7 @@ class DwellPredictRequest(BaseModel):
     arrival_month: int = Field(9, ge=1, le=12)
     arrival_dow: int = Field(1, ge=0, le=6)
     yard_block: str = "UNKNOWN"
+    shipping_line: str = "UNKNOWN"
     discharge_hours: float | None = Field(None, ge=0, le=240)
 
     @field_validator("ctr_size")
@@ -120,6 +146,12 @@ class DwellPredictResponse(BaseModel):
     risk: str
     recommended_block: str
     rationale: str
+    xgb_predicted_dwell_hours: float | None = None
+    lgb_median_dwell_hours: float | None = None
+    kproto_cluster_id: int | None = None
+    kproto_zone: str | None = None
+    kproto_recommended_block: str | None = None
+    kproto_distance: float | None = None
     timestamp: str
 
 
@@ -140,6 +172,7 @@ class ClusterRequestItem(BaseModel):
     ctr_type: Category = "DRY"
     job_del_doctype: DocType = "SPPB"
     lead_baplie_atb_h: float = 22.0
+    shipping_line: str = "UNKNOWN"
     predicted_dwell_hours: float = Field(..., gt=0)
 
 
@@ -148,6 +181,7 @@ class ClusterResponseItem(BaseModel):
     cluster_id: int
     cluster_label: str
     recommended_block: str
+    distance: float | None = None
     rationale: str
 
 
@@ -205,6 +239,72 @@ def _predict_quantiles(X: pd.DataFrame) -> np.ndarray:
     return np.maximum.accumulate(preds, axis=0)  # enforce monotonicity
 
 
+def _predict_median_pair(X: pd.DataFrame) -> tuple[np.ndarray | None, np.ndarray | None]:
+    med = _state.get("median_models") or {}
+    lgb_m = med.get("lightgbm")
+    xgb_m = med.get("xgboost")
+    lgb_p = np.clip(lgb_m.predict(X), 0.5, None) if lgb_m is not None else None
+    xgb_p = None
+    if xgb_m is not None:
+        xgb_cats = _state.get("xgb_categories") or {}
+        if xgb_cats:
+            X_xgb = X.copy()
+            for col, known in xgb_cats.items():
+                if col in X_xgb.columns:
+                    # Kategori tak dikenal saat training (mis. LAIN2/RFR/TNK) -> NaN agar ditangani cabang default XGBoost
+                    X_xgb[col] = pd.Categorical(X_xgb[col].astype(str), categories=known)
+            xgb_p = np.clip(xgb_m.predict(X_xgb), 0.5, None)
+        else:
+            xgb_p = np.clip(xgb_m.predict(X), 0.5, None)
+    return lgb_p, xgb_p
+
+
+def _normalize_line(raw: str | None, top_lines: list[str]) -> str:
+    s = (raw or "UNKNOWN").strip().upper()
+    if s in top_lines:
+        return s
+    # Prefix 4 huruf nomor kontainer (mis. MSKU1234567 -> MSKU) bila cocok
+    if len(s) >= 4 and s[:4] in top_lines:
+        return s[:4]
+    return "OTHER"
+
+
+def _predict_kproto_batch(
+    items: list[DwellPredictRequest] | list[ClusterRequestItem],
+    p50_arr: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
+    kp = _state.get("kproto") or {}
+    if "centroids_num_scaled" not in kp:
+        return None
+    top_lines = kp.get("top_shipping_lines") or []
+    num_raw = np.array(
+        [
+            [
+                float(p50_arr[i]),
+                float(it.gross_ton),
+                float(it.ctr_size),
+                float(it.lead_baplie_atb_h),
+            ]
+            for i, it in enumerate(items)
+        ],
+        dtype="float64",
+    )
+    cat_raw = np.array(
+        [
+            [
+                _normalize_line(
+                    getattr(it, "shipping_line", None) or getattr(it, "container_id", None),
+                    top_lines,
+                ),
+                str(it.job_del_doctype),
+            ]
+            for it in items
+        ],
+        dtype=object,
+    )
+    return predict_kproto_vectorized(kp, num_raw, cat_raw)
+
+
 def _classify(p25, p50, p75, p90):
     th = _state["triage"]["thresholds"]
     slow_floor = th.get("slow_median_min_h") or th["slow_q50_h"]
@@ -224,13 +324,20 @@ def _recommend_block(label: str, ctr_type: str) -> str:
     blocks = _state["alloc"]["blocks"]
     hazard = ctr_type in ("TNK", "FLT")
     reefer = ctr_type == "RFR"
-    cands = [b for b in blocks
-             if (b["allows_hazard"] if hazard else b["allows_reefer"] if reefer else not b["allows_hazard"])]
+    cands = [
+        b
+        for b in blocks
+        if (b["allows_hazard"] if hazard else b["allows_reefer"] if reefer else not b["allows_hazard"])
+    ]
     if not cands:
         return "UNASSIGNED"
-    key = (lambda b: b["gate_priority"]) if label == "FAST" else \
-          (lambda b: -b["gate_priority"]) if label == "SLOW" else \
-          (lambda b: abs(b["gate_priority"] - 5.5))
+    key = (
+        (lambda b: b["gate_priority"])
+        if label == "FAST"
+        else (lambda b: -b["gate_priority"])
+        if label == "SLOW"
+        else (lambda b: abs(b["gate_priority"] - 5.5))
+    )
     return sorted(cands, key=key)[0]["block_id"]
 
 
@@ -242,12 +349,20 @@ def _rationale(label: str, median: float, p90: float) -> str:
     return f"Long-dwell (median {median:.0f}h, p90 {p90:.0f}h): blok penyangga, tier dasar."
 
 
-def _build_response(item: DwellPredictRequest, p25, p50, p75, p90) -> DwellPredictResponse:
+def _build_response(
+    item: DwellPredictRequest,
+    p25,
+    p50,
+    p75,
+    p90,
+    *,
+    xgb_h: float | None = None,
+    lgb_med_h: float | None = None,
+    kp_id: int | None = None,
+    kp_zone: str | None = None,
+    kp_dist: float | None = None,
+) -> DwellPredictResponse:
     label, cid, risk = _classify(p25, p50, p75, p90)
-    # Interval 90%: batas bawah dari kuantil model (tidak simetris), batas atas dari
-    # konformal. Distribusi dwell sangat miring ke kanan sehingga interval simetris
-    # memberi lower bound negatif — secara statistik benar tetapi tidak berguna
-    # secara operasional.
     conformal = _state.get("conformal") or {}
     width = conformal.get("90") or conformal.get(90)
     width = float(width) if width is not None else max(float(p75) - float(p25), 12.0)
@@ -259,16 +374,22 @@ def _build_response(item: DwellPredictRequest, p25, p50, p75, p90) -> DwellPredi
         model_version=f"{_state['card']['data_window']['start']}/{DEFAULT_VARIANT}",
         predicted_dwell_hours=round(float(p50), 2),
         predicted_dwell_days=round(float(p50) / 24, 2),
-        quantiles={f"q{int(q * 100)}": round(float(v), 2)
-                   for q, v in zip(sorted(_state["models"]), (p25, p50, p75, p90))},
-        interval=Interval(confidence=90,
-                          low_hours=round(low, 2),
-                          high_hours=round(high, 2)),
+        quantiles={
+            f"q{int(q * 100)}": round(float(v), 2)
+            for q, v in zip(sorted(_state["models"]), (p25, p50, p75, p90))
+        },
+        interval=Interval(confidence=90, low_hours=round(low, 2), high_hours=round(high, 2)),
         cluster_id=cid,
         cluster_label=label,
         risk=risk,
         recommended_block=_recommend_block(label, item.ctr_type),
         rationale=_rationale(label, float(p50), float(p90)),
+        xgb_predicted_dwell_hours=round(float(xgb_h), 2) if xgb_h is not None else None,
+        lgb_median_dwell_hours=round(float(lgb_med_h), 2) if lgb_med_h is not None else None,
+        kproto_cluster_id=int(kp_id) if kp_id is not None else None,
+        kproto_zone=kp_zone,
+        kproto_recommended_block=_recommend_block(kp_zone, item.ctr_type) if kp_zone else None,
+        kproto_distance=round(float(kp_dist), 4) if kp_dist is not None else None,
         timestamp=datetime.now(timezone.utc).isoformat(),
     )
 
@@ -284,10 +405,10 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="Dock-Sense ML Engine",
     description=(
-        "Inferensi dwell time (LightGBM quantile q25/50/75/90) dan triage "
-        "FAST/MEDIUM/SLOW dengan rekomendasi blok yard."
+        "Inferensi dwell time (LightGBM quantile q25/50/75/90 + XGBoost pembanding) "
+        "dan klasterisasi K-Prototypes untuk rekomendasi zonasi & blok yard."
     ),
-    version="2.0.0",
+    version="2.1.0",
     lifespan=lifespan,
 )
 
@@ -301,6 +422,8 @@ def health() -> dict:
         "variant": DEFAULT_VARIANT,
         "quantiles": [float(q) for q in s["quantiles"]],
         "triage_thresholds": s["triage"]["thresholds"],
+        "kproto_ready": "centroids_num_scaled" in (s.get("kproto") or {}),
+        "xgboost_ready": "xgboost" in (s.get("median_models") or {}),
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -315,6 +438,7 @@ def v1_models() -> dict:
 def model_info() -> dict:
     load_assets()
     card = _state["card"]
+    kp = _state["kproto"]
     return {
         "variant": DEFAULT_VARIANT,
         "features": _state["spec"].columns,
@@ -323,11 +447,27 @@ def model_info() -> dict:
         "conformal": card["variants"][DEFAULT_VARIANT]["conformal"],
         "empirical_coverage_pct": card["variants"][DEFAULT_VARIANT].get("empirical_coverage_pct", {}),
         "kproto": {
-            "best_k": _state["kproto"]["k"],
-            "silhouette": _state["kproto"]["silhouette"],
-            "features_numeric": _state["kproto"]["num_cols"],
-            "features_categorical": _state["kproto"]["cat_cols"],
+            "best_k": kp["k"],
+            "silhouette": kp["silhouette"],
+            "gamma": round(float(kp.get("gamma", 0.0)), 4),
+            "features_numeric": kp["num_cols"],
+            "features_categorical": kp["cat_cols"],
+            "clusters": kp.get("cluster_descriptions", []),
         },
+    }
+
+
+@app.get("/evaluation/summary")
+def evaluation_summary() -> dict:
+    """Ringkasan lengkap seluruh pilar evaluasi Proposal (§3.6.1 Regresi, §3.6.2 EWS, §3.6.3 K-Prototypes)."""
+    load_assets()
+    return {
+        "variant": DEFAULT_VARIANT,
+        "model_comparison": _read_json_optional("model_comparison.json"),
+        "kproto": _read_json_optional("kproto_report.json"),
+        "ews": _read_json_optional("ews_eval.json"),
+        "rehandling": _read_json_optional("benchmark_rehandling.json"),
+        "triage": _read_json_optional("triage_report.json"),
     }
 
 
@@ -336,42 +476,214 @@ def predict_dwell_time(req: DwellPredictRequest) -> DwellPredictResponse:
     load_assets()
     X = _frame([req], _state["spec"])
     p = _predict_quantiles(X)
-    return _build_response(req, p[0, 0], p[1, 0], p[2, 0], p[3, 0])
+    lgb_m, xgb_m = _predict_median_pair(X)
+    kp_res = _predict_kproto_batch([req], p[1, :])
+    kp_id = int(kp_res[0][0]) if kp_res is not None else None
+    kp_zone = _state["kproto"]["operational_labels"][kp_id] if kp_id is not None else None
+    kp_dist = float(kp_res[1][0, kp_id]) if kp_res is not None and kp_id is not None else None
+    return _build_response(
+        req,
+        p[0, 0],
+        p[1, 0],
+        p[2, 0],
+        p[3, 0],
+        xgb_h=float(xgb_m[0]) if xgb_m is not None else None,
+        lgb_med_h=float(lgb_m[0]) if lgb_m is not None else None,
+        kp_id=kp_id,
+        kp_zone=kp_zone,
+        kp_dist=kp_dist,
+    )
+
+
+@app.post("/predict/compare")
+def predict_compare(req: DwellPredictRequest) -> dict:
+    """Perbandingan live 1 kontainer: LightGBM vs XGBoost -> K-Prototypes (Pers. 2.8) -> Alokasi Slot."""
+    from allocation import DEFAULT_BLOCKS, YardAllocator
+    from triage import TriageResult
+
+    load_assets()
+    X = _frame([req], _state["spec"])
+    p = _predict_quantiles(X)
+    p25, p50, p75, p90 = (float(p[0, 0]), float(p[1, 0]), float(p[2, 0]), float(p[3, 0]))
+    lgb_m, xgb_m = _predict_median_pair(X)
+    lgb_med_h = round(float(lgb_m[0]), 2) if lgb_m is not None else round(p50, 2)
+    xgb_med_h = round(float(xgb_m[0]), 2) if xgb_m is not None else None
+    ens_med_h = round((lgb_med_h + xgb_med_h) / 2.0, 2) if xgb_med_h is not None else lgb_med_h
+
+    triage_label, triage_cid, risk = _classify(p25, p50, p75, p90)
+    conformal = _state.get("conformal") or {}
+    width = float(conformal.get("90") or conformal.get(90) or max(p75 - p25, 12.0))
+    ci_low = round(max(p25, 0.5), 2)
+    ci_high = round(max(p50 + width, p90), 2)
+
+    # K-Prototypes live dengan rincian jarak per klaster (Persamaan 2.8)
+    kp = _state["kproto"]
+    kp_res = _predict_kproto_batch([req], np.array([p50], dtype="float64"))
+    kp_block = None
+    kproto_out = None
+    if kp_res is not None:
+        op_ids, d_tot, d_eucl, d_ham_w = kp_res
+        chosen_id = int(op_ids[0])
+        chosen_zone = kp["operational_labels"][chosen_id]
+        kp_block = _recommend_block(chosen_zone, req.ctr_type)
+        rule = ZONE_RULES.get(chosen_zone, ZONE_RULES["MEDIUM"])
+        descs = {int(d["cluster"]): d for d in kp.get("cluster_descriptions", [])}
+        distances = []
+        for cid in range(int(kp["k"])):
+            zone = kp["operational_labels"][cid]
+            d = descs.get(cid, {})
+            distances.append({
+                "cluster": cid,
+                "zone": zone,
+                "zone_label": ZONE_RULES.get(zone, ZONE_RULES["MEDIUM"])["zone_label"],
+                "distance_total": round(float(d_tot[0, cid]), 4),
+                "distance_euclidean": round(float(d_eucl[0, cid]), 4),
+                "distance_hamming_weighted": round(float(d_ham_w[0, cid]), 4),
+                "selected": cid == chosen_id,
+                "prototype_dwell_h": d.get("predicted_dwell_median_h"),
+                "prototype_weight_ton": d.get("gross_ton_median"),
+                "prototype_size_mode": d.get("ctr_size_mode"),
+                "prototype_doctype": d.get("top_doctype"),
+                "prototype_shipping_line": d.get("top_shipping_line"),
+            })
+        kproto_out = {
+            "cluster_id": chosen_id,
+            "zone": chosen_zone,
+            "zone_label": rule["zone_label"],
+            "gamma": round(float(kp.get("gamma", 0.0)), 4),
+            "recommended_block": kp_block,
+            "recommended_blocks": rule["recommended_blocks"],
+            "stacking_rule": rule["stacking_rule"],
+            "distances": distances,
+        }
+
+    # Simulasikan penempatan slot yard berbasis zona K-Prototypes
+    alloc_label = kproto_out["zone"] if kproto_out else triage_label
+    alloc_cid = kproto_out["cluster_id"] if kproto_out else triage_cid
+    alloc = YardAllocator(DEFAULT_BLOCKS)
+    pl = alloc.place(
+        {
+            "container_id": req.container_id,
+            "ctr_size": req.ctr_size,
+            "ctr_type": req.ctr_type,
+            "gross_ton": req.gross_ton,
+        },
+        TriageResult(
+            label=alloc_label,
+            cluster_id=alloc_cid,
+            p25_h=p25,
+            median_h=p50,
+            p75_h=p75,
+            p90_h=p90,
+            risk=risk,
+            rationale=_rationale(alloc_label, p50, p90),
+        ),
+    )
+
+    return {
+        "container_id": req.container_id,
+        "variant": DEFAULT_VARIANT,
+        "input": req.model_dump(),
+        "regression": {
+            "lightgbm_quantile": {
+                "q25_h": round(p25, 2),
+                "q50_h": round(p50, 2),
+                "q75_h": round(p75, 2),
+                "q90_h": round(p90, 2),
+                "interval_90": {"low_hours": ci_low, "high_hours": ci_high},
+            },
+            "lightgbm_median_h": lgb_med_h,
+            "xgboost_median_h": xgb_med_h,
+            "ensemble_lgb_xgb_h": ens_med_h,
+            "delta_lgb_minus_xgb_h": round(lgb_med_h - xgb_med_h, 2) if xgb_med_h is not None else None,
+            "triage_label": triage_label,
+            "risk": risk,
+        },
+        "kproto": kproto_out,
+        "slot_recommendation": {
+            "block_id": pl.block_id,
+            "bay": pl.bay,
+            "row": pl.row,
+            "tier": pl.tier,
+            "label": pl.label,
+            "rationale": pl.rationale,
+        },
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 @app.post("/predict/batch", response_model=BatchPredictResponse)
 def predict_batch(req: BatchPredictRequest) -> BatchPredictResponse:
     import time
+
     load_assets()
     t0 = time.perf_counter()
     X = _frame(req.containers, _state["spec"])
     p = _predict_quantiles(X)
-    data = [_build_response(it, p[0, i], p[1, i], p[2, i], p[3, i])
-            for i, it in enumerate(req.containers)]
+    lgb_m, xgb_m = _predict_median_pair(X)
+    kp_res = _predict_kproto_batch(req.containers, p[1, :])
+    op_map = _state["kproto"]["operational_labels"]
+
+    data = []
+    for i, it in enumerate(req.containers):
+        kp_id = int(kp_res[0][i]) if kp_res is not None else None
+        kp_zone = op_map[kp_id] if kp_id is not None else None
+        kp_dist = float(kp_res[1][i, kp_id]) if kp_res is not None and kp_id is not None else None
+        data.append(
+            _build_response(
+                it,
+                p[0, i],
+                p[1, i],
+                p[2, i],
+                p[3, i],
+                xgb_h=float(xgb_m[i]) if xgb_m is not None else None,
+                lgb_med_h=float(lgb_m[i]) if lgb_m is not None else None,
+                kp_id=kp_id,
+                kp_zone=kp_zone,
+                kp_dist=kp_dist,
+            )
+        )
     return BatchPredictResponse(
-        total=len(data), data=data,
+        total=len(data),
+        data=data,
         latency_ms=round((time.perf_counter() - t0) * 1000, 2),
     )
 
 
 @app.post("/recommend/clusters", response_model=list[ClusterResponseItem])
 def recommend_clusters(items: list[ClusterRequestItem]) -> list[ClusterResponseItem]:
+    """Klasterisasi live memakai model K-Prototypes terlatih (Persamaan 2.8)."""
     load_assets()
+    p50_arr = np.array([it.predicted_dwell_hours for it in items], dtype="float64")
+    kp_res = _predict_kproto_batch(items, p50_arr)
+    op_map = _state["kproto"]["operational_labels"]
     out = []
-    for it in items:
-        label, cid, _ = _classify(
-            it.predicted_dwell_hours * 0.7,
-            it.predicted_dwell_hours,
-            it.predicted_dwell_hours * 1.6,
-            it.predicted_dwell_hours * 2.0,
+    for i, it in enumerate(items):
+        if kp_res is not None:
+            cid = int(kp_res[0][i])
+            label = op_map[cid]
+            dist = round(float(kp_res[1][i, cid]), 4)
+            rule = ZONE_RULES.get(label, ZONE_RULES["MEDIUM"])
+            rationale = f"K-Prototypes Klaster {cid} ({rule['zone_label']}, d={dist:.2f}): {rule['stacking_rule']}"
+        else:
+            label, cid, _ = _classify(
+                it.predicted_dwell_hours * 0.7,
+                it.predicted_dwell_hours,
+                it.predicted_dwell_hours * 1.6,
+                it.predicted_dwell_hours * 2.0,
+            )
+            dist = None
+            rationale = _rationale(label, it.predicted_dwell_hours, it.predicted_dwell_hours * 2.0)
+        out.append(
+            ClusterResponseItem(
+                container_id=it.container_id,
+                cluster_id=cid,
+                cluster_label=label,
+                recommended_block=_recommend_block(label, it.ctr_type),
+                distance=dist,
+                rationale=rationale,
+            )
         )
-        out.append(ClusterResponseItem(
-            container_id=it.container_id,
-            cluster_id=cid,
-            cluster_label=label,
-            recommended_block=_recommend_block(label, it.ctr_type),
-            rationale=_rationale(label, it.predicted_dwell_hours, it.predicted_dwell_hours * 2.0),
-        ))
     return out
 
 
@@ -389,17 +701,37 @@ def allocate(req: AllocateRequest) -> AllocateResponse:
     for i, it in enumerate(req.containers):
         p25_, p50_, p75_, p90_ = (float(p[0, i]), float(p[1, i]), float(p[2, i]), float(p[3, i]))
         label, cid, risk = _classify(p25_, p50_, p75_, p90_)
-        tri = TriageResult(label=label, cluster_id=cid, p25_h=p25_, median_h=p50_,
-                           p75_h=p75_, p90_h=p90_, risk=risk,
-                           rationale=_rationale(label, p50_, p90_))
-        pl = alloc.place({
-            "container_id": it.container_id, "ctr_size": it.ctr_size,
-            "ctr_type": it.ctr_type, "gross_ton": it.gross_ton,
-        }, tri)
-        assignments.append(SlotAssignment(
-            container_id=pl.container_id, block_id=pl.block_id, bay=pl.bay, row=pl.row,
-            tier=pl.tier, label=pl.label, risk=pl.risk, rationale=pl.rationale,
-        ))
+        tri = TriageResult(
+            label=label,
+            cluster_id=cid,
+            p25_h=p25_,
+            median_h=p50_,
+            p75_h=p75_,
+            p90_h=p90_,
+            risk=risk,
+            rationale=_rationale(label, p50_, p90_),
+        )
+        pl = alloc.place(
+            {
+                "container_id": it.container_id,
+                "ctr_size": it.ctr_size,
+                "ctr_type": it.ctr_type,
+                "gross_ton": it.gross_ton,
+            },
+            tri,
+        )
+        assignments.append(
+            SlotAssignment(
+                container_id=pl.container_id,
+                block_id=pl.block_id,
+                bay=pl.bay,
+                row=pl.row,
+                tier=pl.tier,
+                label=pl.label,
+                risk=pl.risk,
+                rationale=pl.rationale,
+            )
+        )
 
     return AllocateResponse(
         assignments=assignments,
@@ -410,4 +742,5 @@ def allocate(req: AllocateRequest) -> AllocateResponse:
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run("main:app", host="127.0.0.1", port=8000, reload=True)
